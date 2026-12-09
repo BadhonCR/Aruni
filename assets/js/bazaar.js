@@ -1,145 +1,112 @@
-let allBazaarRows = [];
+const $ = id => document.getElementById(id);
+const num = v => parseFloat(v) || 0;
+const bn = (n, d = 0) => Number(n || 0).toLocaleString('bn-BD', { minimumFractionDigits: d, maximumFractionDigits: d });
+const tk = n => '৳ ' + bn(n);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CACHE = 'aruni_dash_v2'; // ড্যাশবোর্ডের সাথে একই ক্যাশ, তাই পেজ খুলতেই ডেটা পাওয়া যায়
+let rows = [], members = [];
 
-// ফর্মে আজকের তারিখ স্বয়ংক্রিয়ভাবে সেট করা
-function setTodayDate() {
-  const dateInput = document.getElementById("bazaar-date");
-  if (dateInput) {
-    const today = new Date().toISOString().split("T")[0];
-    dateInput.value = today;
-  }
+// আজকের তারিখ (বাংলাদেশের স্থানীয় সময় অনুযায়ী, UTC নয়)
+function today() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+const fmtDate = raw => {
+  const d = new Date(raw);
+  return isNaN(d) ? esc(raw) : d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toast.id); toast.id = setTimeout(() => (t.hidden = true), 3000);
 }
 
-// কুইক ট্যাগ বাটনে ক্লিক করলে আইটেম ইনপুট বক্সে যোগ হবে
-function addItemTag(itemName) {
-  const input = document.getElementById("bazaar-items");
-  const currentVal = input.value.trim();
-  input.value = currentVal ? `${currentVal}, ${itemName}` : itemName;
-  input.focus();
+function apply(data) {
+  members = (data.members || []).map(m => String(m[0] || '').trim()).filter(Boolean);
+  rows = (data.bazaar || []).filter(r => r[0] || r[3]);
+  const names = [...new Set([...members, ...rows.map(r => String(r[1] || '').trim()).filter(Boolean)])];
+
+  const cur = $('bazaar-shopper').value, flt = $('filter-shopper').value;
+  $('bazaar-shopper').innerHTML = '<option value="">বাজারকারী নির্বাচন করুন</option>' + members.map(n => `<option>${esc(n)}</option>`).join('');
+  $('filter-shopper').innerHTML = '<option value="ALL">সকল বাজারকারী</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
+  $('bazaar-shopper').value = cur;
+  $('filter-shopper').value = names.includes(flt) ? flt : 'ALL';
+
+  const total = rows.reduce((s, r) => s + num(r[3]), 0);
+  const days = new Set(rows.map(r => String(r[0]).slice(0, 10))).size;
+  const rice = rows.filter(r => /চাল/.test(r[2] || '')).reduce((s, r) => s + num(r[3]), 0);
+  $('k-total').textContent = tk(total);
+  $('k-days').textContent = bn(days) + ' দিন';
+  $('k-avg').textContent = tk(days ? total / days : 0);
+  $('k-rice').textContent = tk(rice);
+
+  renderTable();
+  $('msg').hidden = true;
 }
 
-// তারিখ সুন্দর ফরম্যাটে দেখানোর ফাংশন (যেমন: 2026-12-09 -> 09 Dec 2026)
-function formatDate(rawDate) {
-  if (!rawDate) return "";
-  const d = new Date(rawDate);
-  if (isNaN(d)) return rawDate;
-  return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+function renderTable() {
+  const f = $('filter-shopper').value;
+  const list = rows
+    .filter(r => f === 'ALL' || String(r[1]).trim() === f)
+    .sort((a, b) => new Date(b[0]) - new Date(a[0]));
+  $('filtered-total').textContent = tk(list.reduce((s, r) => s + num(r[3]), 0));
+  $('bazaar-tbody').innerHTML = list.length
+    ? list.map(r => `<tr>
+        <td class="who" data-label="বাজারকারী"><b>${esc(r[1] || '-')}</b><small>${fmtDate(r[0])}</small></td>
+        <td data-label="পণ্য">${esc(r[2] || '-')}</td>
+        <td data-label="খরচ" class="r amt">${tk(num(r[3]))}</td></tr>`).join('')
+    : '<tr><td class="empty" colspan="3">কোনো বাজারের তথ্য পাওয়া যায়নি।</td></tr>';
 }
 
-// Google Sheet থেকে ডাটা লোড করা
 async function loadBazaarData() {
-  const loader = document.getElementById("loading-spinner");
-  const listSection = document.getElementById("bazaar-list-section");
-
-  loader.style.display = "block";
-  listSection.style.display = "none";
-
-  const data = await fetchMessData();
-  if (!data) return;
-
-  const members = data.members || [];
-  allBazaarRows = data.bazaar || [];
-
-  // ড্রপডাউনে সদস্যদের নাম লোড করা (এন্ট্রি ফর্ম ও ফিল্টার উভয়ের জন্য)
-  const shopperSelect = document.getElementById("bazaar-shopper");
-  const filterSelect = document.getElementById("filter-shopper");
-
-  shopperSelect.innerHTML = `<option value="">-- বাজারকারী নির্বাচন করুন --</option>`;
-  filterSelect.innerHTML = `<option value="ALL">সকল বাজারকারী</option>`;
-
-  members.forEach(m => {
-    const name = m[0];
-    if (name) {
-      shopperSelect.insertAdjacentHTML("beforeend", `<option value="${name}">${name}</option>`);
-      filterSelect.insertAdjacentHTML("beforeend", `<option value="${name}">${name}</option>`);
+  const msg = $('msg');
+  const cached = localStorage.getItem(CACHE);
+  if (cached && !rows.length) { try { apply(JSON.parse(cached).data); } catch (e) { /* নষ্ট ক্যাশ উপেক্ষা */ } }
+  if (!rows.length) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ বাজারের তালিকা লোড হচ্ছে…'; }
+  try {
+    const data = await (await fetch(CONFIG.SCRIPT_URL)).json();
+    try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { /* স্টোরেজ ভরা */ }
+    apply(data);
+    $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
+  } catch (err) {
+    console.error(err);
+    $('sync').textContent = rows.length ? 'অফলাইন, আগের সংরক্ষিত হিসাব দেখানো হচ্ছে' : 'ডেটা আনা যায়নি';
+    if (!rows.length) {
+      msg.hidden = false; msg.className = 'msg err';
+      msg.innerHTML = 'ডেটা আনা যায়নি। ইন্টারনেট সংযোগ দেখে <button class="btn" type="button" id="retry">আবার চেষ্টা করুন</button>';
+      $('retry').onclick = loadBazaarData;
     }
-  });
-
-  renderBazaarTable("ALL");
-
-  loader.style.display = "none";
-  listSection.style.display = "block";
-}
-
-// টেবিলে বাজারের তালিকা দেখানো
-function renderBazaarTable(filterName) {
-  const tbody = document.getElementById("bazaar-tbody");
-  const totalEl = document.getElementById("filtered-total");
-  tbody.innerHTML = "";
-
-  const filtered = filterName === "ALL"
-    ? allBazaarRows
-    : allBazaarRows.filter(row => row[1] === filterName);
-
-  // সাম্প্রতিক বাজার আগে দেখানোর জন্য রিভার্স করা হলো
-  const reversedRows = [...filtered].reverse();
-
-  let totalAmount = 0;
-
-  if (reversedRows.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted);">কোনো বাজারের তথ্য পাওয়া যায়নি।</td></tr>`;
-  } else {
-    reversedRows.forEach(row => {
-      const dateStr = formatDate(row[0]);
-      const shopper = row[1] || "-";
-      const items = row[2] || "-";
-      const amount = parseFloat(row[3]) || 0;
-      totalAmount += amount;
-
-      const tr = `
-        <tr>
-          <td style="white-space: nowrap;">${dateStr}</td>
-          <td><strong>${shopper}</strong></td>
-          <td>${items}</td>
-          <td class="text-orange"><strong>৳ ${amount.toFixed(0)}</strong></td>
-        </tr>
-      `;
-      tbody.insertAdjacentHTML("beforeend", tr);
-    });
   }
-
-  totalEl.textContent = `৳ ${totalAmount.toFixed(0)}`;
 }
 
-// ফিল্টার পরিবর্তন হলে টেবিল আপডেট
-document.getElementById("filter-shopper").addEventListener("change", (e) => {
-  renderBazaarTable(e.target.value);
+$('tags').addEventListener('click', e => {
+  if (!e.target.classList.contains('tag')) return;
+  const i = $('bazaar-items'), v = i.value.trim();
+  i.value = v ? v + ', ' + e.target.textContent : e.target.textContent;
+  i.focus();
 });
+$('filter-shopper').addEventListener('change', renderTable);
+$('refresh').addEventListener('click', loadBazaarData);
 
-// নতুন বাজার ফর্ম সাবমিট হলে Google Sheet-এ পাঠানো
-document.getElementById("bazaar-form").addEventListener("submit", async (e) => {
+$('bazaar-form').addEventListener('submit', async e => {
   e.preventDefault();
-
-  const btn = document.getElementById("submit-bazaar-btn");
-  const date = document.getElementById("bazaar-date").value;
-  const shopper = document.getElementById("bazaar-shopper").value;
-  const items = document.getElementById("bazaar-items").value.trim();
-  const amount = document.getElementById("bazaar-amount").value;
-
-  btn.disabled = true;
-  btn.textContent = "⏳ সেভ হচ্ছে...";
-
-  const payload = {
-    sheet: "Bazaar",
-    date: date,
-    shopper: shopper,
-    items: items,
-    amount: parseFloat(amount)
-  };
-
-  const result = await postMessData(payload);
-
-  btn.disabled = false;
-  btn.textContent = "💾 বাজার সেভ করুন";
-
-  if (result && result.status === "success") {
-    alert("✅ বাজারের হিসাব সফলভাবে সেভ হয়েছে!");
-    document.getElementById("bazaar-items").value = "";
-    document.getElementById("bazaar-amount").value = "";
-    loadBazaarData(); // তালিকা রিফ্রেশ করা
+  const btn = $('submit-bazaar-btn');
+  const amount = parseFloat($('bazaar-amount').value);
+  if (!(amount > 0)) return toast('খরচ ০ টাকার বেশি হতে হবে');
+  btn.disabled = true; btn.textContent = 'সেভ হচ্ছে…';
+  const result = await postMessData({
+    sheet: 'Bazaar',
+    date: $('bazaar-date').value,
+    shopper: $('bazaar-shopper').value,
+    items: $('bazaar-items').value.trim(),
+    amount
+  });
+  btn.disabled = false; btn.textContent = 'বাজার সেভ করুন';
+  if (result && result.status === 'success') {
+    toast('বাজার সেভ হয়েছে');
+    $('bazaar-items').value = ''; $('bazaar-amount').value = '';
+    loadBazaarData();
   }
 });
 
-document.addEventListener("DOMContentLoaded", () => {
-  setTodayDate();
-  loadBazaarData();
-});
+document.addEventListener('DOMContentLoaded', () => { $('bazaar-date').value = today(); loadBazaarData(); });
