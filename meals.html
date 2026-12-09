@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>মিল হিসাব | অরুণি ছাত্রাবাস (ARUNI CHATRABAS)</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    .form-control {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .meal-entry-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .meal-entry-row:last-child { border-bottom: none; }
+    .meal-counter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 6px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .step-btn:hover { background: #e2e8f0; }
+    .meal-input {
+      width: 65px;
+      text-align: center;
+      font-weight: 700;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- কমন হেডার ও নেভিগেশন বার -->
+  <header class="main-header">
+    <div class="container header-content">
+      <div class="brand">
+        <h1>অরুণি ছাত্রাবাস <span class="en-title">(ARUNI CHATRABAS)</span></h1>
+        <p class="location">📍 গোমস্তাপাড়া, রংপুর</p>
+      </div>
+      <div class="header-actions">
+        <span id="current-month-badge" class="badge">ডিসেম্বর ২০২৬</span>
+        <button id="admin-toggle-btn" class="btn btn-outline">🔒 Admin Login</button>
+      </div>
+    </div>
+
+    <nav class="main-nav">
+      <div class="container nav-links">
+        <a href="index.html">📊 ড্যাশবোর্ড</a>
+        <a href="bazaar.html">🛒 বাজার</a>
+        <a href="meals.html" class="active">🍽️ মিল</a>
+        <a href="settings.html">⚙️ সদস্য ও সেটিংস</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- [Admin Only] প্রতিদিনের মিল এন্ট্রি ফর্ম -->
+    <section class="card admin-only" style="display: none; border-top: 4px solid var(--blue);">
+      <div class="section-header">
+        <div>
+          <h3>➕ প্রতিদিনের মিল যোগ করুন</h3>
+          <p style="font-size: 0.85rem; color: var(--muted);">সকাল, দুপুর ও রাত মিলিয়ে মোট মিল সংখ্যা লিখুন (যেমন: ০, ০.৫, ১, ২, ৩)</p>
+        </div>
+        <div>
+          <label for="meal-date" style="font-weight: 600; font-size: 0.9rem;">তারিখ: </label>
+          <input type="date" id="meal-date" class="form-control" required>
+        </div>
+      </div>
+
+      <form id="meals-bulk-form">
+        <div id="meal-entry-list" style="border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px;">
+          <!-- জাভাস্ক্রিপ্ট দিয়ে সদস্যদের নাম ও কাউন্টার বসবে -->
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <span style="font-size: 0.95rem;">আজকের মোট মিল: <strong class="text-blue" id="today-meal-sum">0</strong></span>
+          <button type="submit" id="submit-meals-btn" class="btn btn-primary">💾 সবার মিল সেভ করুন</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- লোডিং ইন্ডিকেটর -->
+    <div id="loading-spinner" class="loading-box">
+      ⏳ মিলের হিসাব লোড হচ্ছে...
+    </div>
+
+    <!-- মিল সারসংক্ষেপ ও ইতিহাস (সবার জন্য দৃশ্যমান) -->
+    <div class="two-col-grid" id="meals-content-section" style="display: none;">
+      
+      <!-- বাম কলাম: সদস্যভিত্তিক মোট মিল -->
+      <section class="card" style="margin-bottom: 0;">
+        <div class="section-header">
+          <h3>সদস্যভিত্তিক মোট মিল</h3>
+          <span style="font-size: 0.9rem;">মোট: <strong class="text-blue" id="grand-total-meals">০</strong></span>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>সদস্যের নাম</th>
+                <th>মোট মিল সংখ্যা</th>
+              </tr>
+            </thead>
+            <tbody id="member-meal-summary-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ডান কলাম: তারিখভিত্তিক মিলের ইতিহাস -->
+      <section class="card" style="margin-bottom: 0;">
+        <div class="section-header">
+          <h3>দৈনিক মিলের ইতিহাস</h3>
+          <div style="display: flex; gap: 6px;">
+            <select id="filter-meal-member" class="form-control" style="padding: 5px 8px; font-size: 0.85rem;">
+              <option value="ALL">সকল সদস্য</option>
+            </select>
+            <button onclick="loadMealsData()" class="btn btn-sm btn-secondary">🔄</button>
+          </div>
+        </div>
+        <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>তারিখ</th>
+                <th>সদস্য</th>
+                <th>মিল</th>
+              </tr>
+            </thead>
+            <tbody id="meal-history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <footer class="main-footer">
+    <p>&copy; ২০২৬ অরুণি ছাত্রাবাস (ARUNI CHATRABAS), গোমস্তাপাড়া, রংপুর।</p>
+  </footer>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/meals.js"></script>
+</body>
+</html>
