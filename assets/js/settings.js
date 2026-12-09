@@ -1,207 +1,146 @@
-<!DOCTYPE html>
-<html lang="bn">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>সদস্য ও সেটিংস | অরুণি ছাত্রাবাস (ARUNI CHATRABAS)</title>
-  <link rel="stylesheet" href="assets/css/style.css">
-  <style>
-    .two-col-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 20px;
-      margin-bottom: 20px;
-    }
-    .form-group { margin-bottom: 12px; }
-    .form-group label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin-bottom: 5px;
-    }
-    .form-control {
-      width: 100%;
-      padding: 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 0.95rem;
-      background: #fff;
-    }
-    .form-control:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
-    .quick-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-    }
-    .tag-btn {
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      padding: 3px 10px;
-      border-radius: 15px;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-    .tag-btn:hover { background: #e2e8f0; }
-  </style>
-</head>
-<body>
+// কুইক ট্যাগ বাটনে ক্লিক করলে ফিক্সড খরচের খাত ইনপুটে বসবে
+function setFixedTitle(title) {
+  const input = document.getElementById("fixed-title");
+  input.value = title;
+  document.getElementById("fixed-amount").focus();
+}
 
-  <!-- কমন হেডার ও নেভিগেশন বার -->
-  <header class="main-header">
-    <div class="container header-content">
-      <div class="brand">
-        <h1>অরুণি ছাত্রাবাস <span class="en-title">(ARUNI CHATRABAS)</span></h1>
-        <p class="location">📍 গোমস্তাপাড়া, রংপুর</p>
-      </div>
-      <div class="header-actions">
-        <span id="current-month-badge" class="badge">ডিসেম্বর ২০২৬</span>
-        <button id="admin-toggle-btn" class="btn btn-outline">🔒 Admin Login</button>
-      </div>
-    </div>
+// ড্রপডাউন থেকে পুরনো সদস্য সিলেক্ট করলে নাম ইনপুট বক্স অটো-ফিল হবে
+document.getElementById("existing-member-select").addEventListener("change", (e) => {
+  const selectedName = e.target.value;
+  const nameInput = document.getElementById("member-name");
+  if (selectedName) {
+    nameInput.value = selectedName;
+    nameInput.readOnly = true;
+  } else {
+    nameInput.value = "";
+    nameInput.readOnly = false;
+  }
+});
 
-    <nav class="main-nav">
-      <div class="container nav-links">
-        <a href="index.html">📊 ড্যাশবোর্ড</a>
-        <a href="bazaar.html">🛒 বাজার</a>
-        <a href="meals.html">🍽️ মিল</a>
-        <a href="settings.html" class="active">⚙️ সদস্য ও সেটিংস</a>
-      </div>
-    </nav>
-  </header>
+// Google Sheet থেকে সদস্য ও ফিক্সড খরচের ডাটা লোড করা
+async function loadSettingsData() {
+  const loader = document.getElementById("loading-spinner");
+  const listsSec = document.getElementById("lists-section");
 
-  <main class="container">
+  loader.style.display = "block";
+  listsSec.style.display = "none";
 
-    <!-- [Admin Only] এন্ট্রি ফর্মসমূহ -->
-    <div class="admin-only" style="display: none;">
-      <div class="two-col-grid">
-        
-        <!-- ফর্ম ১: নতুন সদস্য যোগ / টাকা জমা -->
-        <section class="card" style="border-top: 4px solid var(--green); margin-bottom: 0;">
-          <div class="section-header">
-            <h3>👤 সদস্য যোগ / টাকা জমা (Deposit)</h3>
-          </div>
-          <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
-            নতুন সদস্যের নাম লিখলে নতুন যুক্ত হবে। আগের সদস্যের নাম সিলেক্ট করলে পূর্বের জমার সাথে নতুন টাকা যোগ হবে।
-          </p>
+  const data = await fetchMessData();
+  if (!data) return;
 
-          <form id="member-deposit-form">
-            <div class="form-group">
-              <label for="existing-member-select">আগের সদস্য নির্বাচন (অথবা নিচে নতুন নাম লিখুন)</label>
-              <select id="existing-member-select" class="form-control">
-                <option value="">-- নতুন সদস্য যোগ করুন --</option>
-              </select>
-            </div>
+  const members = data.members || [];
+  const fixedCosts = data.fixed || [];
 
-            <div class="form-group" id="new-member-name-group">
-              <label for="member-name">সদস্যের নাম</label>
-              <input type="text" id="member-name" class="form-control" placeholder="যেমন: বাঁধন চন্দ্র রায়" required>
-            </div>
+  // ১. সদস্যদের ড্রপডাউন ও টেবিল আপডেট
+  const memberSelect = document.getElementById("existing-member-select");
+  const membersTbody = document.getElementById("members-list-tbody");
 
-            <div class="form-group">
-              <label for="deposit-amount">জমার পরিমাণ (টাকা)</label>
-              <input type="number" id="deposit-amount" class="form-control" placeholder="যেমন: 2000" min="0" step="any" required>
-            </div>
+  memberSelect.innerHTML = `<option value="">-- নতুন সদস্য যোগ করুন --</option>`;
+  membersTbody.innerHTML = "";
 
-            <button type="submit" id="submit-member-btn" class="btn btn-primary">💾 জমা সেভ করুন</button>
-          </form>
-        </section>
+  if (members.length === 0) {
+    membersTbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--muted);">কোনো সদস্য যোগ করা হয়নি।</td></tr>`;
+  } else {
+    members.forEach((m, index) => {
+      const name = m[0];
+      const deposit = parseFloat(m[1]) || 0;
 
-        <!-- ফর্ম ২: ফিক্সড খরচ যোগ -->
-        <section class="card" style="border-top: 4px solid var(--orange); margin-bottom: 0;">
-          <div class="section-header">
-            <h3>🏠 ফিক্সড খরচ যোগ করুন</h3>
-          </div>
-          <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
-            বাসা ভাড়া, বুয়া বিল বা ইউটিলিটি বিল যোগ করুন (সকল সদস্যের মধ্যে সমানভাবে ভাগ হবে)।
-          </p>
+      memberSelect.insertAdjacentHTML("beforeend", `<option value="${name}">${name} (বর্তমান জমা: ৳ ${deposit})</option>`);
+      membersTbody.insertAdjacentHTML("beforeend", `
+        <tr>
+          <td>${index + 1}</td>
+          <td><strong>${name}</strong></td>
+          <td class="text-green"><strong>৳ ${deposit.toFixed(0)}</strong></td>
+        </tr>
+      `);
+    });
+  }
 
-          <form id="fixed-cost-form">
-            <div class="form-group">
-              <label for="fixed-title">খরচের খাত</label>
-              <input type="text" id="fixed-title" class="form-control" placeholder="যেমন: বাসা ভাড়া" required>
-              <div class="quick-tags">
-                <button type="button" class="tag-btn" onclick="setFixedTitle('বাসা ভাড়া')">+ বাসা ভাড়া</button>
-                <button type="button" class="tag-btn" onclick="setFixedTitle('বুয়া বিল')">+ বুয়া বিল</button>
-                <button type="button" class="tag-btn" onclick="setFixedTitle('বিদ্যুৎ বিল')">+ বিদ্যুৎ বিল</button>
-                <button type="button" class="tag-btn" onclick="setFixedTitle('গ্যাস বিল')">+ গ্যাস বিল</button>
-                <button type="button" class="tag-btn" onclick="setFixedTitle('ওয়াইফাই বিল')">+ ওয়াইফাই বিল</button>
-                <button type="button" class="tag-btn" onclick="setFixedTitle('ময়লা বিল')">+ ময়লা বিল</button>
-              </div>
-            </div>
+  // ২. ফিক্সড খরচের টেবিল আপডেট
+  const fixedTbody = document.getElementById("fixed-list-tbody");
+  fixedTbody.innerHTML = "";
+  let totalFixed = 0;
 
-            <div class="form-group">
-              <label for="fixed-amount">মোট বিল (টাকা)</label>
-              <input type="number" id="fixed-amount" class="form-control" placeholder="যেমন: 12000" min="1" step="any" required>
-            </div>
+  if (fixedCosts.length === 0) {
+    fixedTbody.innerHTML = `<tr><td colspan="2" style="text-align:center; color:var(--muted);">কোনো ফিক্সড খরচ যোগ করা হয়নি।</td></tr>`;
+  } else {
+    fixedCosts.forEach(f => {
+      const title = f[0];
+      const amount = parseFloat(f[1]) || 0;
+      totalFixed += amount;
 
-            <button type="submit" id="submit-fixed-btn" class="btn btn-primary">💾 ফিক্সড খরচ সেভ করুন</button>
-          </form>
-        </section>
+      fixedTbody.insertAdjacentHTML("beforeend", `
+        <tr>
+          <td>${title}</td>
+          <td class="text-orange"><strong>৳ ${amount.toFixed(0)}</strong></td>
+        </tr>
+      `);
+    });
+  }
 
-      </div>
-    </div>
+  document.getElementById("total-fixed-badge").textContent = `৳ ${totalFixed.toFixed(0)}`;
 
-    <!-- লোডিং ইন্ডিকেটর -->
-    <div id="loading-spinner" class="loading-box">
-      ⏳ সদস্য ও খরচের তালিকা লোড হচ্ছে...
-    </div>
+  loader.style.display = "none";
+  listsSec.style.display = "grid";
+}
 
-    <!-- তালিকা সেকশন (সবার জন্য দৃশ্যমান) -->
-    <div class="two-col-grid" id="lists-section" style="display: none;">
-      
-      <!-- বর্তমান সদস্যদের তালিকা -->
-      <section class="card" style="margin-bottom: 0;">
-        <div class="section-header">
-          <h3>বর্তমান সদস্য ও মোট জমা</h3>
-          <button onclick="loadSettingsData()" class="btn btn-sm btn-secondary">🔄 রিফ্রেশ</button>
-        </div>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>ক্রম</th>
-                <th>সদস্যের নাম</th>
-                <th>মোট জমা (টাকা)</th>
-              </tr>
-            </thead>
-            <tbody id="members-list-tbody"></tbody>
-          </table>
-        </div>
-      </section>
+// ফর্ম ১ সাবমিট: সদস্য যোগ বা টাকা জমা
+document.getElementById("member-deposit-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
 
-      <!-- ফিক্সড খরচের তালিকা -->
-      <section class="card" style="margin-bottom: 0;">
-        <div class="section-header">
-          <h3>মাসিক ফিক্সড খরচের তালিকা</h3>
-          <span style="font-size: 0.9rem;">মোট: <strong class="text-orange" id="total-fixed-badge">৳ ০</strong></span>
-        </div>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>খরচের খাত</th>
-                <th>টাকা</th>
-              </tr>
-            </thead>
-            <tbody id="fixed-list-tbody"></tbody>
-          </table>
-        </div>
-      </section>
+  const btn = document.getElementById("submit-member-btn");
+  const name = document.getElementById("member-name").value.trim();
+  const deposit = document.getElementById("deposit-amount").value;
 
-    </div>
+  btn.disabled = true;
+  btn.textContent = "⏳ সেভ হচ্ছে...";
 
-  </main>
+  const result = await postMessData({
+    sheet: "Members",
+    name: name,
+    deposit: parseFloat(deposit)
+  });
 
-  <footer class="main-footer">
-    <p>&copy; ২০২৬ অরুণি ছাত্রাবাস (ARUNI CHATRABAS), গোমস্তাপাড়া, রংপুর।</p>
-  </footer>
+  btn.disabled = false;
+  btn.textContent = "💾 জমা সেভ করুন";
 
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/api.js"></script>
-  <script src="assets/js/settings.js"></script>
-</body>
-</html>
+  if (result && result.status === "success") {
+    alert(`✅ ${name}-এর ৳ ${deposit} জমা সফলভাবে সেভ হয়েছে!`);
+    document.getElementById("existing-member-select").value = "";
+    document.getElementById("member-name").value = "";
+    document.getElementById("member-name").readOnly = false;
+    document.getElementById("deposit-amount").value = "";
+    loadSettingsData();
+  }
+});
+
+// ফর্ম ২ সাবমিট: ফিক্সড খরচ যোগ
+document.getElementById("fixed-cost-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const btn = document.getElementById("submit-fixed-btn");
+  const title = document.getElementById("fixed-title").value.trim();
+  const amount = document.getElementById("fixed-amount").value;
+
+  btn.disabled = true;
+  btn.textContent = "⏳ সেভ হচ্ছে...";
+
+  const result = await postMessData({
+    sheet: "Fixed",
+    title: title,
+    amount: parseFloat(amount)
+  });
+
+  btn.disabled = false;
+  btn.textContent = "💾 ফিক্সড খরচ সেভ করুন";
+
+  if (result && result.status === "success") {
+    alert(`✅ ${title} (৳ ${amount}) সফলভাবে সেভ হয়েছে!`);
+    document.getElementById("fixed-title").value = "";
+    document.getElementById("fixed-amount").value = "";
+    loadSettingsData();
+  }
+});
+
+document.addEventListener("DOMContentLoaded", loadSettingsData);
