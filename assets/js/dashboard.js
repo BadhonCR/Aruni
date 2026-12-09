@@ -14,17 +14,16 @@ function compute() {
 
   const totalBazaar = sum(bazaar, 3);
   const totalMeals = sum(meals, 2);
-  const rice = sum(bazaar.filter(r => /চাল/.test(r[2] || '')), 3);
   const rate = totalMeals > 0 ? totalBazaar / totalMeals : 0;
 
-  // জ্বালানী ম্যানেজারের খাত: সিট ভাড়া / ফিক্সড খাবার / বাকি সব ফিক্সড খরচ
-  const fx = { cost: [], food: [], seat: [] };
+  // জ্বালানী ম্যানেজারের খাত: ফিক্সড খাবার / বাকি সব ফিক্সড খরচ। সিট ভাড়া রুম অনুযায়ী আলাদা হিসাব হয়।
+  const fx = { cost: [], food: [] };
   (d.fixed || []).forEach(r => {
     if (!r[0]) return;
-    (/সিট/.test(r[0]) ? fx.seat : /খাবার/.test(r[0]) ? fx.food : fx.cost).push(r);
+    (/খাবার/.test(r[0]) ? fx.food : fx.cost).push(r);
   });
   const n = members.length;
-  const fsum = { cost: sum(fx.cost, 1), food: sum(fx.food, 1), seat: sum(fx.seat, 1) };
+  const fsum = { cost: sum(fx.cost, 1), food: sum(fx.food, 1) };
   const per = t => (n ? t / n : 0);
 
   const mem = members.map(m => {
@@ -32,36 +31,47 @@ function compute() {
     const dep = num(m[1]);
     const mm = meals.filter(r => String(r[1]).trim() === name).reduce((s, r) => s + num(r[2]), 0);
     const cost = mm * rate;
-    return { name, room: m[3], dep, meals: mm, cost, bal: Math.round(dep - cost) };
+    const room = num(m[3]) || null;
+    return { name, room, dep, meals: mm, cost, seat: SEAT_RENT[room] || 0, bal: Math.round(dep - cost) };
   });
   const totalDeposit = mem.reduce((s, m) => s + m.dep, 0);
+  const totalSeat = mem.reduce((s, m) => s + m.seat, 0);
+  const rooms = {};
+  mem.forEach(m => { if (m.room) (rooms[m.room] = rooms[m.room] || { n: 0, rate: m.seat }).n++; });
 
   let last = null;
   [...bazaar, ...meals].forEach(r => { const t = new Date(r[0]); if (!isNaN(t) && (!last || t > last)) last = t; });
 
-  return { mem, n, fx, fsum, per, totalBazaar, totalMeals, totalDeposit, rice, rate, cash: totalDeposit - totalBazaar, last: last || new Date() };
+  return { mem, n, fx, fsum, per, totalBazaar, totalMeals, totalDeposit, totalSeat, rooms, rate, cash: totalDeposit - totalBazaar, last: last || new Date() };
 }
 
 function render() {
   const c = compute();
   $('month').textContent = c.last.toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' });
   $('rate').textContent = tk(c.rate, 2);
-  $('cash').textContent = tk(c.cash);
   $('meals-h').textContent = bn(c.totalMeals);
   $('count').textContent = bn(c.n) + ' জন';
 
   $('deposit').textContent = tk(c.totalDeposit);
   $('bazaar').textContent = tk(c.totalBazaar);
-  $('meals').textContent = bn(c.totalMeals);
-  $('rice').textContent = tk(c.rice);
+  $('m-cash').textContent = tk(c.cash);
+  $('m-cash').className = c.cash < 0 ? 'neg' : 'pos';
 
-  [['cost', 'f-cost'], ['food', 'f-food'], ['seat', 'f-seat']].forEach(([k, id]) => {
+  [['cost', 'f-cost'], ['food', 'f-food']].forEach(([k, id]) => {
     $(id).textContent = tk(c.fsum[k]);
     $(id + '-h').textContent = c.fx[k].length ? 'জনপ্রতি ' + tk(c.per(c.fsum[k])) : 'এখনো যোগ হয়নি';
   });
-  const tag = { cost: 'ফিক্সড খরচ', food: 'ফিক্সড খাবার', seat: 'সিট ভাড়া' };
+  const rates = Object.values(c.rooms).map(r => r.rate);
+  $('f-seat').textContent = tk(c.totalSeat);
+  $('f-seat-h').textContent = rates.length ? `রুম ভেদে ${tk(Math.min(...rates))} – ${tk(Math.max(...rates))}` : 'রুমের তথ্য নেই';
+  const tag = { cost: 'ফিক্সড খরচ', food: 'ফিক্সড খাবার' };
   const li = [];
   Object.keys(c.fx).forEach(k => c.fx[k].forEach(r => li.push(`<li><span>${esc(r[0])}<small>${tag[k]}</small></span><b>${tk(num(r[1]))}</b></li>`)));
+  Object.keys(c.rooms).sort((a, b) => a - b).forEach(k => {
+    const r = c.rooms[k];
+    li.push(`<li><span>রুম ${bn(k)}<small>সিট ভাড়া, ${bn(r.n)} জন × ${tk(r.rate)}</small></span><b>${tk(r.n * r.rate)}</b></li>`);
+  });
+  $('f-dues').textContent = tk(c.fsum.cost + c.fsum.food + c.totalSeat);
   $('f-list').innerHTML = li.join('');
 
   renderTable(c);
@@ -73,7 +83,7 @@ function renderTable(c) {
   const meal = TAB === 'meal';
   $('led-note').textContent = meal
     ? 'জমা থেকে মিল খরচ বাদ দিয়ে ব্যালেন্স। ফিক্সড খরচ এখানে ধরা হয়নি।'
-    : 'ফিক্সড খরচ, ফিক্সড খাবার ও সিট ভাড়ার জনপ্রতি ভাগ। এগুলো জ্বালানী ম্যানেজারকে দিতে হবে।';
+    : 'ফিক্সড খরচ ও ফিক্সড খাবার সবার সমান ভাগ। সিট ভাড়া রুম অনুযায়ী। এগুলো জ্বালানী ম্যানেজারকে দিতে হবে।';
 
   const heads = meal ? ['সদস্য', 'জমা', 'মিল', 'মিল খরচ', 'ব্যালেন্স'] : ['সদস্য', 'ফিক্সড খরচ', 'ফিক্সড খাবার', 'সিট ভাড়া', 'মোট দেয়'];
   $('tbl').tHead.innerHTML = '<tr>' + heads.map((h, i) => `<th${i ? ' class="r"' : ''}>${h}</th>`).join('') + '</tr>';
@@ -83,7 +93,7 @@ function renderTable(c) {
   const who = m => `<td class="who" data-label="${heads[0]}"><b>${esc(m.name)}</b>${m.room ? `<small>রুম ${bn(m.room)}</small>` : ''}</td>`;
   const balTxt = b => (b >= 0 ? `+ ${tk(b)} পাবে` : `− ${tk(-b)} দেবে`);
   const fPer = k => c.per(c.fsum[k]);
-  const fTot = fPer('cost') + fPer('food') + fPer('seat');
+  const fTot = m => fPer('cost') + fPer('food') + m.seat;
 
   let rows;
   if (!c.mem.length) rows = '<tr><td class="empty" colspan="5">কোনো সদস্যের তথ্য পাওয়া যায়নি।</td></tr>';
@@ -91,11 +101,11 @@ function renderTable(c) {
   else {
     rows = list.map(m => '<tr>' + who(m) + (meal
       ? cell(1, tk(m.dep)) + cell(2, bn(m.meals)) + cell(3, tk(m.cost)) + cell(4, balTxt(m.bal), m.bal >= 0 ? 'pos' : 'neg')
-      : cell(1, tk(fPer('cost'))) + cell(2, tk(fPer('food'))) + cell(3, tk(fPer('seat'))) + cell(4, tk(fTot), 'strong')) + '</tr>').join('');
+      : cell(1, tk(fPer('cost'))) + cell(2, tk(fPer('food'))) + cell(3, tk(m.seat)) + cell(4, tk(fTot(m)), 'strong')) + '</tr>').join('');
     if (!q) {
       rows += '<tr class="total"><td class="who" data-label="' + heads[0] + '"><b>মোট</b></td>' + (meal
         ? cell(1, tk(c.totalDeposit)) + cell(2, bn(c.totalMeals)) + cell(3, tk(c.totalBazaar)) + cell(4, balTxt(Math.round(c.cash)), c.cash >= 0 ? 'pos' : 'neg')
-        : cell(1, tk(c.fsum.cost)) + cell(2, tk(c.fsum.food)) + cell(3, tk(c.fsum.seat)) + cell(4, tk(c.fsum.cost + c.fsum.food + c.fsum.seat), 'strong')) + '</tr>';
+        : cell(1, tk(c.fsum.cost)) + cell(2, tk(c.fsum.food)) + cell(3, tk(c.totalSeat)) + cell(4, tk(c.fsum.cost + c.fsum.food + c.totalSeat), 'strong')) + '</tr>';
     }
   }
   $('tbl').tBodies[0].innerHTML = rows;
