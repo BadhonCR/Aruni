@@ -27,18 +27,18 @@
       gap: 8px;
     }
     .step-btn {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border: 1px solid #cbd5e1;
       background: #f8fafc;
       border-radius: 6px;
-      font-size: 1.1rem;
+      font-size: 1.2rem;
       font-weight: bold;
       cursor: pointer;
     }
     .step-btn:hover { background: #e2e8f0; }
     .meal-input {
-      width: 65px;
+      width: 60px;
       text-align: center;
       font-weight: 700;
       padding: 6px;
@@ -48,8 +48,18 @@
     }
     .two-col-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
       gap: 20px;
+    }
+    .edit-notice {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+      display: none;
     }
   </style>
 </head>
@@ -80,17 +90,22 @@
 
   <main class="container">
 
-    <!-- [Admin Only] প্রতিদিনের মিল এন্ট্রি ফর্ম -->
-    <section class="card admin-only" style="display: none; border-top: 4px solid var(--blue);">
+    <!-- [Admin Only] প্রতিদিনের মিল এন্ট্রি / সংশোধন ফর্ম -->
+    <section id="meal-form-card" class="card admin-only" style="display: none; border-top: 4px solid var(--blue);">
       <div class="section-header">
         <div>
-          <h3>➕ প্রতিদিনের মিল যোগ করুন</h3>
-          <p style="font-size: 0.85rem; color: var(--muted);">সকাল, দুপুর ও রাত মিলিয়ে মোট মিল সংখ্যা লিখুন (যেমন: ০, ২, ৪)</p>
+          <h3>➕ প্রতিদিনের মিল যোগ / সংশোধন করুন</h3>
+          <p style="font-size: 0.85rem; color: var(--muted);">সবার মোট মিল সংখ্যা লিখুন (পূর্ণ সংখ্যায়: ০, ১, ২, ৩, ৪)</p>
         </div>
         <div>
           <label for="meal-date" style="font-weight: 600; font-size: 0.9rem;">তারিখ: </label>
           <input type="date" id="meal-date" class="form-control" required>
         </div>
+      </div>
+
+      <!-- যদি ওই তারিখে আগে থেকেই ডাটা থাকে তবে এই সতর্কবার্তা দেখাবে -->
+      <div id="edit-mode-notice" class="edit-notice">
+        ✏️ <strong>সংশোধন মোড:</strong> এই তারিখের মিল আগে থেকেই এন্ট্রি করা আছে। নিচে আগের হিসাব দেখানো হচ্ছে—প্রয়োজনমতো পরিবর্তন করে সেভ করলে তা আপডেট হয়ে যাবে।
       </div>
 
       <form id="meals-bulk-form">
@@ -99,7 +114,7 @@
         </div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-          <span style="font-size: 0.95rem;">আজকের মোট মিল: <strong class="text-blue" id="today-meal-sum">0</strong></span>
+          <span style="font-size: 0.95rem;">নির্বাচিত তারিখের মোট মিল: <strong class="text-blue" id="today-meal-sum">0</strong></span>
           <button type="submit" id="submit-meals-btn" class="btn btn-primary">💾 সবার মিল সেভ করুন</button>
         </div>
       </form>
@@ -150,6 +165,7 @@
                 <th>তারিখ</th>
                 <th>সদস্য</th>
                 <th>মিল</th>
+                <th class="admin-only" style="display: none;">সংশোধন</th>
               </tr>
             </thead>
             <tbody id="meal-history-tbody"></tbody>
