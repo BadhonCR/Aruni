@@ -2,111 +2,128 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e2f2b">
+  <meta name="description" content="অরুণি ছাত্রাবাসের মিল, বাজার ও খরচের লাইভ হিসাব">
   <title>ড্যাশবোর্ড | অরুণি ছাত্রাবাস</title>
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/pro.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.3c2.2.6 3.5 2.4 3.5 5.7"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"/></symbol>
+  <symbol id="i-meal" viewBox="0 0 24 24"><path d="M3 12h18a9 9 0 0 1-18 0zM8 8c0-1.5 1-1.5 1-3M12 8c0-1.5 1-1.5 1-3M16 8c0-1.5 1-1.5 1-3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+</svg>
 
-  <!-- কমন হেডার ও নেভিগেশন বার -->
-  <header class="main-header">
-<div class="container header-content">
-      <div class="brand">
-        <div class="brand-logo">অ</div>
-        <div>
-          <h1>অরুণি ছাত্রাবাস <span class="en-title">(ARUNI CHATRABAS)</span></h1>
-          <p class="location">📍 গোমস্তাপাড়া, রংপুর</p>
-        </div>
-      </div>
-      <div class="header-actions">
-        <span id="current-month-badge" class="badge">ডিসেম্বর ২০২৬</span>
-        <button id="admin-toggle-btn" class="btn btn-outline">🔒 Admin Login</button>
-      </div>
-    </div>
-
-    <nav class="main-nav">
-      <div class="container nav-links">
-        <a href="index.html" class="active">📊 ড্যাশবোর্ড</a>
-        <a href="members.html">👥 সদস্যবৃন্দ</a>
-        <a href="bazaar.html">🛒 বাজার</a>
-        <a href="meals.html">🍽️ মিল</a>
-        <a href="settings.html">⚙️ সেটিংস</a>
-      </div>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="অরুণি ছাত্রাবাস, ড্যাশবোর্ড">
+      <span class="logo">অ</span>
+      <span class="brand-t"><b>অরুণি ছাত্রাবাস</b><small>গোমস্তাপাড়া, রংপুর</small></span>
+    </a>
+    <nav class="nav" aria-label="প্রধান মেনু">
+      <a href="index.html" class="on" aria-current="page"><svg class="ico"><use href="#i-home"/></svg><span>ড্যাশবোর্ড</span></a>
+      <a href="members.html"><svg class="ico"><use href="#i-users"/></svg><span>সদস্য</span></a>
+      <a href="bazaar.html"><svg class="ico"><use href="#i-cart"/></svg><span>বাজার</span></a>
+      <a href="meals.html"><svg class="ico"><use href="#i-meal"/></svg><span>মিল</span></a>
+      <a href="settings.html"><svg class="ico"><use href="#i-gear"/></svg><span>সেটিংস</span></a>
     </nav>
-  </header>
+    <button id="admin-toggle-btn" class="admin" type="button">🔒 Admin Login</button>
+  </div>
+</header>
 
-  <!-- মূল কনটেন্ট -->
-  <main class="container">
-    
-    <!-- লোডিং ইন্ডিকেটর -->
-    <div id="loading-spinner" class="loading-box">
-      ⏳ Google Sheet থেকে হিসাব লোড হচ্ছে...
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="rate-box">
+      <p class="hero-l">বর্তমান মিল রেট <span class="chip" id="month">—</span></p>
+      <h1 id="rate" class="rate">৳ —</h1>
+      <p class="hero-s">মোট বাজার খরচ ÷ মোট মিল</p>
     </div>
+    <dl class="hero-k">
+      <div><dt>ম্যানেজারের হাতে ক্যাশ</dt><dd id="cash">—</dd></div>
+      <div><dt>মোট মিল</dt><dd id="meals-h">—</dd></div>
+      <div><dt>সদস্য</dt><dd id="count">—</dd></div>
+    </dl>
+  </div>
+</section>
 
-    <!-- সামারি কার্ডসমূহ -->
-    <section class="summary-grid" id="summary-section" style="display: none;">
-      <div class="card stat-card">
-        <span class="stat-label">মোট জমা (Deposit)</span>
-        <h2 class="stat-value text-green" id="total-deposit">৳ ০</h2>
-      </div>
-      <div class="card stat-card">
-        <span class="stat-label">মোট বাজার খরচ</span>
-        <h2 class="stat-value text-orange" id="total-bazaar">৳ ০</h2>
-      </div>
-      <div class="card stat-card">
-        <span class="stat-label">মোট মিল সংখ্যা</span>
-        <h2 class="stat-value text-blue" id="total-meals">০</h2>
-      </div>
-      <div class="card stat-card highlight-card">
-        <span class="stat-label">বর্তমান মিল রেট</span>
-        <h2 class="stat-value text-primary" id="meal-rate">৳ ০.০০</h2>
-      </div>
-    </section>
+<main class="wrap">
+  <div id="msg" class="msg" role="status" aria-live="polite">⏳ হিসাব লোড হচ্ছে…</div>
 
-    <!-- ফিক্সড খরচ ও ক্যাশ ব্যালেন্স বার -->
-    <section class="info-bar card" id="info-bar" style="display: none;">
-      <div><strong>মোট ফিক্সড খরচ:</strong> <span id="total-fixed">৳ ০</span> (জনপ্রতি: <span id="per-head-fixed">৳ ০</span>)</div>
-      <div><strong>ম্যানেজারের হাতে ক্যাশ:</strong> <span id="cash-in-hand" class="text-green">৳ ০</span></div>
-    </section>
-
-    <!-- সদস্যদের চূড়ান্ত হিসাব টেবিল -->
-    <section class="card table-section" id="balance-section" style="display: none;">
-      <div class="section-header">
-        <h3>সদস্যদের চূড়ান্ত হিসাব (Member Balance)</h3>
-        <div class="action-buttons">
-          <button onclick="loadDashboardData()" class="btn btn-sm btn-secondary">🔄 রিফ্রেশ</button>
-          <button onclick="window.print()" class="btn btn-sm btn-primary">🖨️ প্রিন্ট / PDF</button>
-        </div>
-      </div>
-
-      <div class="table-responsive">
-        <table>
-          <thead>
-            <tr>
-              <th>সদস্যের নাম</th>
-              <th>মোট জমা</th>
-              <th>মোট মিল</th>
-              <th>মিল খরচ</th>
-              <th>ফিক্সড খরচ</th>
-              <th>মোট খরচ</th>
-              <th>পাওনা / দেনা</th>
-            </tr>
-          </thead>
-          <tbody id="member-balance-tbody">
-            <!-- জাভাস্ক্রিপ্ট দিয়ে ডাটা বসবে -->
-          </tbody>
-        </table>
+  <div class="duo">
+    <section class="panel meal" aria-labelledby="t-meal">
+      <header class="ph">
+        <h2 id="t-meal">মিল ম্যানেজার</h2>
+        <p>বাজার, মিল ও চালের হিসাব</p>
+      </header>
+      <div class="mini-grid">
+        <div class="mini"><span>মোট জমা</span><b id="deposit">—</b></div>
+        <div class="mini"><span>বাজার খরচ</span><b id="bazaar">—</b></div>
+        <div class="mini"><span>মোট মিল</span><b id="meals">—</b></div>
+        <div class="mini"><span>চালের খরচ</span><b id="rice">—</b><em>বাজারের আইটেমে “চাল” লিখলে আলাদা হবে</em></div>
       </div>
     </section>
 
-  </main>
+    <section class="panel fuel" aria-labelledby="t-fuel">
+      <header class="ph">
+        <h2 id="t-fuel">জ্বালানী ম্যানেজার</h2>
+        <p>ফিক্সড খরচ, ফিক্সড খাবার ও সিট ভাড়া</p>
+      </header>
+      <div class="mini-grid three">
+        <div class="mini"><span>ফিক্সড খরচ</span><b id="f-cost">—</b><em id="f-cost-h"></em></div>
+        <div class="mini"><span>ফিক্সড খাবার</span><b id="f-food">—</b><em id="f-food-h"></em></div>
+        <div class="mini"><span>সিট ভাড়া</span><b id="f-seat">—</b><em id="f-seat-h"></em></div>
+      </div>
+      <ul id="f-list" class="items"></ul>
+    </section>
+  </div>
 
-  <footer class="main-footer">
-    <p>&copy; ২০২৬ অরুণি ছাত্রাবাস (ARUNI CHATRABAS), গোমস্তাপাড়া, রংপুর।</p>
-  </footer>
+  <section class="ledger" aria-labelledby="t-led">
+    <div class="led-head">
+      <h2 id="t-led">সদস্যদের হিসাব</h2>
+      <div class="tools">
+        <input id="q" type="search" placeholder="নাম খুঁজুন" aria-label="সদস্যের নাম খুঁজুন" autocomplete="off">
+        <button id="refresh" class="btn" type="button">রিফ্রেশ</button>
+        <button class="btn ghost" type="button" onclick="window.print()">প্রিন্ট / PDF</button>
+      </div>
+    </div>
+    <div class="seg" role="tablist" aria-label="হিসাবের ধরন">
+      <button role="tab" data-tab="meal" aria-selected="true">মিল ম্যানেজার</button>
+      <button role="tab" data-tab="fuel" aria-selected="false">জ্বালানী ম্যানেজার</button>
+    </div>
+    <p id="led-note" class="led-note"></p>
+    <div class="tbl-wrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+  </section>
+</main>
 
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/api.js"></script>
-  <script src="assets/js/dashboard.js"></script>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="f-brand">
+      <span class="logo">অ</span>
+      <div>
+        <b>অরুণি ছাত্রাবাস</b>
+        <p>গোমস্তাপাড়া, রংপুর<br>মিল, বাজার ও খরচের স্বচ্ছ হিসাব, সবার জন্য।</p>
+      </div>
+    </div>
+    <div>
+      <h3>পেজ</h3>
+      <a href="index.html">ড্যাশবোর্ড</a><a href="members.html">সদস্য</a><a href="bazaar.html">বাজার</a><a href="meals.html">মিল</a><a href="settings.html">সেটিংস</a>
+    </div>
+    <div>
+      <h3>দায়িত্ব</h3>
+      <p><b>মিল ম্যানেজার:</b> বাজার, মিল, চাল</p>
+      <p><b>জ্বালানী ম্যানেজার:</b> ফিক্সড খরচ, ফিক্সড খাবার, সিট ভাড়া</p>
+    </div>
+  </div>
+  <div class="wrap foot-bt">
+    <span>&copy; ২০২৬ অরুণি ছাত্রাবাস (ARUNI CHATRABAS)</span>
+    <span id="sync">হিসাব Google Sheet থেকে সরাসরি আসে</span>
+  </div>
+</footer>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/dashboard.js"></script>
 </body>
 </html>
