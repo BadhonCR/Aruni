@@ -152,3 +152,9 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
 .amt{color:var(--fuel);font-weight:700}
 @media(max-width:760px){.fgrid{grid-template-columns:1fr}}
 .tools-sel{border:1px solid var(--line);border-radius:10px;padding:7px 12px;background:#fff;min-height:40px;max-width:100%}
+
+/* ম্যানেজারের ক্যাশ বক্স */
+.cashbox{margin-top:12px;background:var(--fuel-bg);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+.cashbox span{display:block;font-size:.8rem;color:var(--mut)}
+.cashbox b{font-size:1.2rem}
+.cashbox p{grid-column:1/-1;font-size:.75rem;color:var(--mut)}
