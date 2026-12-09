@@ -1,66 +1,102 @@
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
 :root {
-  --primary: #0f766e;
-  --primary-dark: #115e59;
-  --bg: #f1f5f9;
+  --primary: #0d9488;
+  --primary-dark: #0f766e;
+  --primary-light: #f0fdfa;
+  --bg: #f8fafc;
   --card-bg: #ffffff;
-  --text: #1e293b;
+  --text: #0f172a;
+  --text-secondary: #475569;
   --muted: #64748b;
   --border: #e2e8f0;
   --green: #16a34a;
+  --green-bg: #dcfce7;
   --red: #dc2626;
+  --red-bg: #fee2e2;
   --orange: #ea580c;
   --blue: #2563eb;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: 'Hind Siliguri', 'Inter', sans-serif;
 }
 
 body {
   background-color: var(--bg);
   color: var(--text);
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
 
 .container {
-  max-width: 1050px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 0 16px;
 }
 
-/* Header & Navbar */
+/* =========================================
+   প্রফেশনাল স্টিকি হেডার ও নেভিগেশন বার
+   ========================================= */
 .main-header {
-  background: var(--primary);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
   color: #fff;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 14px rgba(15, 118, 110, 0.2);
 }
 
 .header-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 0;
-  flex-wrap: wrap;
+  padding: 14px 0;
   gap: 12px;
 }
 
-.brand h1 {
-  font-size: 1.4rem;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
   font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.brand h1 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 .brand .en-title {
-  font-size: 0.95rem;
-  font-weight: 400;
-  opacity: 0.9;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #99f6e4;
 }
 
 .brand .location {
-  font-size: 0.85rem;
-  opacity: 0.85;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .header-actions {
@@ -70,79 +106,127 @@ body {
 }
 
 .badge {
-  background: rgba(255,255,255,0.2);
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 0.85rem;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
+/* মডার্ন নেভিগেশন বার */
 .main-nav {
-  background: var(--primary-dark);
+  background: rgba(0, 0, 0, 0.18);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .nav-links {
   display: flex;
+  align-items: center;
   gap: 6px;
+  padding: 6px 0;
   overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav-links::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-links a {
-  color: rgba(255,255,255,0.85);
+  color: rgba(255, 255, 255, 0.85);
   text-decoration: none;
-  padding: 10px 16px;
-  font-size: 0.95rem;
+  padding: 7px 15px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  border-radius: 8px;
   white-space: nowrap;
-  border-bottom: 3px solid transparent;
-  transition: 0.2s;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.nav-links a:hover, .nav-links a.active {
+.nav-links a:hover {
   color: #fff;
-  background: rgba(255,255,255,0.1);
-  border-bottom-color: #5eead4;
+  background: rgba(255, 255, 255, 0.12);
 }
 
-/* Buttons */
+.nav-links a.active {
+  background: #ffffff;
+  color: var(--primary-dark);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+/* =========================================
+   বাটনসমূহ
+   ========================================= */
 .btn {
-  padding: 8px 14px;
+  padding: 8px 16px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 0.9rem;
   font-weight: 600;
-  transition: 0.2s;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
-.btn-sm { padding: 6px 12px; font-size: 0.82rem; }
+.btn-sm { padding: 5px 11px; font-size: 0.82rem; border-radius: 6px; }
 .btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:hover { background: var(--primary-dark); }
+.btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
 .btn-secondary { background: #e2e8f0; color: var(--text); }
-.btn-outline { background: transparent; border: 1px solid #fff; color: #fff; }
-.btn-outline.unlocked { background: #16a34a; border-color: #16a34a; }
+.btn-secondary:hover { background: #cbd5e1; }
+.btn-outline {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+.btn-outline:hover { background: rgba(255, 255, 255, 0.2); }
+.btn-outline.unlocked {
+  background: #16a34a;
+  border-color: #16a34a;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.35);
+}
 
-/* Cards & Grid */
-main { padding: 24px 0; }
+/* =========================================
+   কার্ড, গ্রিড ও মেম্বার প্রোফাইল কার্ড
+   ========================================= */
+main { padding: 24px 0 40px; }
 
 .card {
   background: var(--card-bg);
-  border-radius: 10px;
-  padding: 18px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
   border: 1px solid var(--border);
   margin-bottom: 20px;
 }
 
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
   margin-bottom: 20px;
 }
 
-.stat-card { margin-bottom: 0; }
-.stat-label { font-size: 0.85rem; color: var(--muted); display: block; }
-.stat-value { font-size: 1.6rem; margin-top: 4px; }
-.highlight-card { border-left: 4px solid var(--primary); background: #f0fdfa; }
+.stat-card {
+  margin-bottom: 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.stat-label { font-size: 0.86rem; color: var(--muted); font-weight: 500; display: block; }
+.stat-value { font-size: 1.65rem; font-weight: 700; margin-top: 4px; }
+.highlight-card { border-left: 4px solid var(--primary); background: var(--primary-light); }
 
 .info-bar {
   display: flex;
@@ -150,14 +234,79 @@ main { padding: 24px 0; }
   flex-wrap: wrap;
   gap: 12px;
   font-size: 0.95rem;
+  background: #fff;
 }
 
-/* Table */
+/* সদস্য প্রোফাইল কার্ড গ্রিড (members.html-এর জন্য) */
+.member-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 16px;
+}
+
+.member-profile-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.member-profile-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: #cbd5e1;
+}
+
+.member-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.avatar-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--blue));
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.member-meta {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.member-card-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* =========================================
+   টেবিল ও ফর্ম
+   ========================================= */
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   flex-wrap: wrap;
   gap: 10px;
 }
@@ -167,33 +316,36 @@ main { padding: 24px 0; }
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.92rem;
+  font-size: 0.93rem;
 }
 
 th, td {
-  padding: 12px;
+  padding: 12px 14px;
   text-align: left;
   border-bottom: 1px solid var(--border);
 }
 
 th {
-  background: #f8fafc;
+  background: #f1f5f9;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 tr:hover { background: #f8fafc; }
 
 .text-green { color: var(--green); font-weight: 600; }
 .text-red { color: var(--red); font-weight: 600; }
-.text-orange { color: var(--orange); }
-.text-blue { color: var(--blue); }
-.text-primary { color: var(--primary); }
+.text-orange { color: var(--orange); font-weight: 600; }
+.text-blue { color: var(--blue); font-weight: 600; }
+.text-primary { color: var(--primary); font-weight: 700; }
 
 .loading-box {
   text-align: center;
-  padding: 40px;
-  font-size: 1.1rem;
+  padding: 48px 20px;
+  font-size: 1.05rem;
   color: var(--muted);
 }
 
@@ -202,16 +354,9 @@ tr:hover { background: #f8fafc; }
   padding: 20px;
   color: var(--muted);
   font-size: 0.85rem;
+  border-top: 1px solid var(--border);
+  background: #fff;
 }
-
-/* Print Styles */
-@media print {
-  .main-nav, .header-actions, .action-buttons, .main-footer { display: none !important; }
-  .main-header { background: #fff; color: #000; border-bottom: 2px solid #000; }
-  body { background: #fff; }
-  .card { box-shadow: none; border: 1px solid #ccc; }
-}
-
 
 /* =========================================
    মোবাইল ও ট্যাবলেট রেসপন্সিভ ডিজাইন
@@ -228,48 +373,27 @@ tr:hover { background: #f8fafc; }
     justify-content: space-between;
   }
 
-  .brand h1 {
-    font-size: 1.2rem;
-  }
-
-  .nav-links {
-    justify-content: space-between;
-    gap: 0;
-  }
-
-  .nav-links a {
-    padding: 10px 10px;
-    font-size: 0.85rem;
-    flex: 1;
-    text-align: center;
-  }
+  .brand h1 { font-size: 1.15rem; }
+  .nav-links { gap: 4px; }
+  .nav-links a { padding: 6px 11px; font-size: 0.85rem; }
 
   .summary-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
   }
 
-  .stat-value {
-    font-size: 1.3rem;
-  }
-
-  .card {
-    padding: 14px;
-  }
-
-  th, td {
-    padding: 9px 8px;
-    font-size: 0.84rem;
-  }
-
-  .section-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+  .stat-value { font-size: 1.35rem; }
+  .card { padding: 15px; }
+  th, td { padding: 9px 10px; font-size: 0.85rem; }
 }
 
 @media (max-width: 400px) {
-  .summary-grid {
-    grid-template-columns: 1fr;
-  }
+  .summary-grid { grid-template-columns: 1fr; }
+}
+
+@media print {
+  .main-nav, .header-actions, .action-buttons, .main-footer { display: none !important; }
+  .main-header { position: static; background: #fff; color: #000; border-bottom: 2px solid #000; }
+  body { background: #fff; }
+  .card { box-shadow: none; border: 1px solid #ccc; }
 }
