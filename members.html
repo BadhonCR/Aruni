@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>সদস্যবৃন্দ | অরুণি ছাত্রাবাস (ARUNI CHATRABAS)</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .call-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      padding: 4px 10px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.84rem;
+    }
+    .call-link:hover { background: #ccfbf1; }
+  </style>
+</head>
+<body>
+
+  <!-- কমন প্রফেশনাল হেডার ও নেভিগেশন বার -->
+  <header class="main-header">
+    <div class="container header-content">
+      <div class="brand">
+        <div class="brand-logo">অ</div>
+        <div>
+          <h1>অরুণি ছাত্রাবাস <span class="en-title">(ARUNI CHATRABAS)</span></h1>
+          <p class="location">📍 গোমস্তাপাড়া, রংপুর</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="current-month-badge" class="badge">ডিসেম্বর ২০২৬</span>
+        <button id="admin-toggle-btn" class="btn btn-outline">🔒 Admin Login</button>
+      </div>
+    </div>
+
+    <nav class="main-nav">
+      <div class="container nav-links">
+        <a href="index.html">📊 ড্যাশবোর্ড</a>
+        <a href="members.html" class="active">👥 সদস্যবৃন্দ</a>
+        <a href="bazaar.html">🛒 বাজার</a>
+        <a href="meals.html">🍽️ মিল</a>
+        <a href="settings.html">⚙️ সেটিংস</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- [Admin Only] সদস্যের তথ্য যোগ বা আপডেট ফর্ম -->
+    <section id="member-info-form-card" class="card admin-only" style="display: none; border-top: 4px solid var(--primary);">
+      <div class="section-header">
+        <h3>📝 সদস্যের তথ্য যোগ / আপডেট করুন</h3>
+      </div>
+
+      <form id="member-profile-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="prof-name">সদস্যের নাম</label>
+            <input type="text" id="prof-name" class="form-control" placeholder="যেমন: বাঁধন চন্দ্র রায়" required>
+          </div>
+          <div class="form-group">
+            <label for="prof-phone">মোবাইল নম্বর</label>
+            <input type="tel" id="prof-phone" class="form-control" placeholder="যেমন: 017XXXXXXXX">
+          </div>
+          <div class="form-group">
+            <label for="prof-room">রুম / সিট নম্বর</label>
+            <input type="text" id="prof-room" class="form-control" placeholder="যেমন: রুম ১০২ (সিট ২)">
+          </div>
+          <div class="form-group">
+            <label for="prof-inst">শিক্ষাপ্রতিষ্ঠান / পেশা</label>
+            <input type="text" id="prof-inst" class="form-control" placeholder="যেমন: কারমাইকেল কলেজ">
+          </div>
+        </div>
+        <button type="submit" id="save-prof-btn" class="btn btn-primary">💾 তথ্য সংরক্ষণ করুন</button>
+      </form>
+    </section>
+
+    <!-- সার্চ ও হেডার বার -->
+    <div class="section-header">
+      <div>
+        <h2>ছাত্রাবাসের সদস্যবৃন্দ (<span id="total-members-count">0</span> জন)</h2>
+        <p style="font-size: 0.88rem; color: var(--muted);">সকল সদস্যের যোগাযোগ নম্বর, রুম ও বর্তমান জমার তথ্য</p>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <input type="text" id="search-member-input" class="form-control" placeholder="🔍 নাম বা রুম খুঁজুন..." style="width: 210px;">
+        <button onclick="loadMembersPage()" class="btn btn-secondary">🔄</button>
+      </div>
+    </div>
+
+    <!-- লোডিং -->
+    <div id="loading-spinner" class="loading-box">
+      ⏳ সদস্যদের তথ্য লোড হচ্ছে...
+    </div>
+
+    <!-- সদস্যদের প্রোফাইল কার্ড গ্রিড -->
+    <section class="member-cards-grid" id="member-cards-container" style="display: none;">
+      <!-- জাভাস্ক্রিপ্ট দিয়ে কার্ড বসবে -->
+    </section>
+
+  </main>
+
+  <footer class="main-footer">
+    <p>&copy; ২০২৬ অরুণি ছাত্রাবাস (ARUNI CHATRABAS), গোমস্তাপাড়া, রংপুর।</p>
+  </footer>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/members.js"></script>
+</body>
+</html>
