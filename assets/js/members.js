@@ -1,128 +1,106 @@
-let allMembersData = [];
+const $ = id => document.getElementById(id);
+const num = v => parseFloat(v) || 0;
+const bn = n => Number(n || 0).toLocaleString('bn-BD', { maximumFractionDigits: 0 });
+const tk = n => '৳ ' + bn(n);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const CACHE = 'aruni_dash_v2';
+let members = [];
 
-async function loadMembersPage() {
-  const loader = document.getElementById("loading-spinner");
-  const container = document.getElementById("member-cards-container");
+// নামের প্রথম অক্ষর (বাংলা যুক্তাক্ষর না ভেঙে)
+const first = n => { try { return [...new Intl.Segmenter('bn', { granularity: 'grapheme' }).segment(n)][0].segment; } catch (e) { return Array.from(n)[0] || '?'; } };
 
-  loader.style.display = "block";
-  container.style.display = "none";
-
-  const data = await fetchMessData();
-  if (!data) return;
-
-  allMembersData = data.members || [];
-  document.getElementById("total-members-count").textContent = allMembersData.length;
-
-  renderMemberCards(allMembersData);
-
-  loader.style.display = "none";
-  container.style.display = "grid";
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toast.id); toast.id = setTimeout(() => (t.hidden = true), 3000);
 }
 
-function renderMemberCards(membersList) {
-  const container = document.getElementById("member-cards-container");
-  container.innerHTML = "";
+// রুমের তালিকা rates.js-এর SEAT_RENT থেকে আসে
+$('prof-room').innerHTML += Object.keys(SEAT_RENT).map(r => `<option value="${r}">রুম ${bn(r)} (ভাড়া ${tk(SEAT_RENT[r])})</option>`).join('');
 
-  if (membersList.length === 0) {
-    container.innerHTML = `<p style="color: var(--muted);">কোনো সদস্যের তথ্য পাওয়া যায়নি।</p>`;
-    return;
-  }
+function apply(data) {
+  members = (data.members || []).filter(m => m[0]).map(m => ({
+    name: String(m[0]).trim(), dep: num(m[1]), phone: m[2] ? String(m[2]).trim() : '',
+    room: num(m[3]) || null, inst: m[4] ? String(m[4]).trim() : ''
+  }));
+  $('k-count').textContent = bn(members.length) + ' জন';
+  $('k-rooms').textContent = bn(new Set(members.map(m => m.room).filter(Boolean)).size);
+  $('k-dep').textContent = tk(members.reduce((s, m) => s + m.dep, 0));
+  render();
+  $('msg').hidden = true;
+}
 
-  membersList.forEach(m => {
-    const name = m[0] || "নাম নেই";
-    const deposit = parseFloat(m[1]) || 0;
-    const phone = m[2] ? m[2].toString().trim() : "";
-    const room = m[3] ? m[3].toString().trim() : "উল্লেখ নেই";
-    const inst = m[4] ? m[4].toString().trim() : "উল্লেখ নেই";
-    const initial = name.charAt(0);
+function render() {
+  const q = $('search-member-input').value.trim().toLowerCase();
+  const list = members.map((m, i) => ({ m, i })).filter(({ m }) =>
+    !q || m.name.toLowerCase().includes(q) || (m.room && ('রুম ' + bn(m.room)).includes(q)) || (m.room && String(m.room) === q) || m.inst.toLowerCase().includes(q));
 
-    const phoneHTML = phone
-      ? `<a href="tel:${phone}" class="call-link">📞 ${phone}</a>`
-      : `<span style="color: var(--muted); font-size: 0.84rem;">📞 নম্বর যুক্ত নেই</span>`;
-
-    const editBtnHTML = isAdmin()
-      ? `<button type="button" class="btn btn-sm btn-secondary" onclick="fillProfileForm('${name.replace(/'/g, "\\'")}', '${phone}', '${room.replace(/'/g, "\\'")}', '${inst.replace(/'/g, "\\'")}')">✏️ এডিট</button>`
-      : "";
-
-    const cardHTML = `
-      <div class="member-profile-card">
-        <div>
-          <div class="member-card-top">
-            <div class="avatar-circle">${initial}</div>
-            <div>
-              <h3 style="font-size: 1.08rem; line-height: 1.3;">${name}</h3>
-              <span style="font-size: 0.82rem; color: var(--primary-dark); font-weight: 600;">🚪 ${room}</span>
-            </div>
-          </div>
-
-          <div class="member-meta">
-            <div>🎓 ${inst}</div>
-            <div>${phoneHTML}</div>
-          </div>
-        </div>
-
-        <div class="member-card-footer">
-          <div>
-            <span style="font-size: 0.8rem; color: var(--muted); display: block;">মোট জমা</span>
-            <strong class="text-green" style="font-size: 1.05rem;">৳ ${deposit.toFixed(0)}</strong>
-          </div>
-          ${editBtnHTML}
-        </div>
+  $('cards').innerHTML = list.length ? list.map(({ m, i }) => `
+    <article class="pc">
+      <div class="pc-top">
+        <span class="av" aria-hidden="true">${esc(first(m.name))}</span>
+        <div><h3>${esc(m.name)}</h3>
+          <span class="rchip">${m.room ? `রুম ${bn(m.room)}` : 'রুম নেই'}</span></div>
       </div>
-    `;
-    container.insertAdjacentHTML("beforeend", cardHTML);
-  });
+      <ul class="pc-meta">
+        <li>${m.inst ? esc(m.inst) : '<i>প্রতিষ্ঠান উল্লেখ নেই</i>'}</li>
+        <li>${m.phone ? `<a href="tel:${esc(m.phone.replace(/[^\d+]/g, ''))}" class="call">${esc(m.phone)}</a>` : '<i>নম্বর যুক্ত নেই</i>'}</li>
+      </ul>
+      <div class="pc-foot">
+        <div><span>মোট জমা</span><b class="pos">${tk(m.dep)}</b></div>
+        ${isAdmin() ? `<button type="button" class="btn ghost sm" data-edit="${i}">এডিট</button>` : ''}
+      </div>
+    </article>`).join('') : '<p class="empty-p">কোনো সদস্যের তথ্য পাওয়া যায়নি।</p>';
 }
 
-// এডিট বাটনে ক্লিক করলে তথ্য ওপরের ফর্মে চলে যাবে
-function fillProfileForm(name, phone, room, inst) {
-  document.getElementById("prof-name").value = name;
-  document.getElementById("prof-phone").value = phone;
-  document.getElementById("prof-room").value = room === "উল্লেখ নেই" ? "" : room;
-  document.getElementById("prof-inst").value = inst === "উল্লেখ নেই" ? "" : inst;
-  document.getElementById("member-info-form-card").scrollIntoView({ behavior: "smooth" });
-}
-
-// লাইভ সার্চ ফিল্টার
-document.getElementById("search-member-input").addEventListener("input", (e) => {
-  const q = e.target.value.toLowerCase().trim();
-  const filtered = allMembersData.filter(m =>
-    (m[0] && m[0].toLowerCase().includes(q)) ||
-    (m[3] && m[3].toString().toLowerCase().includes(q)) ||
-    (m[4] && m[4].toString().toLowerCase().includes(q))
-  );
-  renderMemberCards(filtered);
-});
-
-// ফর্ম সাবমিট করলে সদস্যের তথ্য সেভ বা আপডেট হবে
-document.getElementById("member-profile-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById("save-prof-btn");
-  const name = document.getElementById("prof-name").value.trim();
-  const phone = document.getElementById("prof-phone").value.trim();
-  const room = document.getElementById("prof-room").value.trim();
-  const institution = document.getElementById("prof-inst").value.trim();
-
-  btn.disabled = true;
-  btn.textContent = "⏳ সেভ হচ্ছে...";
-
-  const result = await postMessData({
-    sheet: "Members",
-    name: name,
-    deposit: 0, // শুধু প্রোফাইল তথ্য আপডেট হবে, জমা অপরিবর্তিত থাকবে
-    phone: phone,
-    room: room,
-    institution: institution
-  });
-
-  btn.disabled = false;
-  btn.textContent = "💾 তথ্য সংরক্ষণ করুন";
-
-  if (result && result.status === "success") {
-    alert(`✅ ${name}-এর তথ্য সফলভাবে সংরক্ষিত হয়েছে!`);
-    document.getElementById("member-profile-form").reset();
-    loadMembersPage();
+async function load() {
+  const msg = $('msg');
+  const cached = localStorage.getItem(CACHE);
+  if (cached && !members.length) { try { apply(JSON.parse(cached).data); } catch (e) { /* নষ্ট ক্যাশ উপেক্ষা */ } }
+  if (!members.length) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ সদস্যদের তথ্য লোড হচ্ছে…'; }
+  try {
+    const data = await (await fetch(CONFIG.SCRIPT_URL)).json();
+    try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { /* স্টোরেজ ভরা */ }
+    apply(data);
+    $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
+  } catch (err) {
+    console.error(err);
+    $('sync').textContent = members.length ? 'অফলাইন, আগের সংরক্ষিত হিসাব দেখানো হচ্ছে' : 'ডেটা আনা যায়নি';
+    if (!members.length) {
+      msg.hidden = false; msg.className = 'msg err';
+      msg.innerHTML = 'ডেটা আনা যায়নি। ইন্টারনেট সংযোগ দেখে <button class="btn" type="button" id="retry">আবার চেষ্টা করুন</button>';
+      $('retry').onclick = load;
+    }
   }
+}
+
+$('cards').addEventListener('click', e => {
+  const b = e.target.closest('[data-edit]');
+  if (!b) return;
+  const m = members[b.dataset.edit];
+  $('prof-name').value = m.name;
+  $('prof-phone').value = m.phone;
+  $('prof-room').value = m.room ? String(m.room) : '';
+  $('prof-inst').value = m.inst;
+  $('member-info-form-card').scrollIntoView({ behavior: 'smooth' });
+});
+$('search-member-input').addEventListener('input', render);
+$('refresh').addEventListener('click', load);
+
+// Admin লগইন/লগআউটের পর এডিট বাটন হালনাগাদ
+const baseAdminUI = updateAdminUI;
+updateAdminUI = function () { baseAdminUI(); if (members.length) render(); };
+
+$('member-profile-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('save-prof-btn'), name = $('prof-name').value.trim();
+  btn.disabled = true; btn.textContent = 'সেভ হচ্ছে…';
+  const result = await postMessData({
+    sheet: 'Members', name, deposit: 0, // জমা অপরিবর্তিত থাকবে, শুধু প্রোফাইল বদলাবে
+    phone: $('prof-phone').value.trim(), room: $('prof-room').value, institution: $('prof-inst').value.trim()
+  });
+  btn.disabled = false; btn.textContent = 'তথ্য সংরক্ষণ করুন';
+  if (result && result.status === 'success') { toast(name + '-এর তথ্য সংরক্ষিত হয়েছে'); $('member-profile-form').reset(); load(); }
 });
 
-document.addEventListener("DOMContentLoaded", loadMembersPage);
+document.addEventListener('DOMContentLoaded', load);
