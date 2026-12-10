@@ -4,7 +4,7 @@ const bn = (n, d = 0) => Number(n || 0).toLocaleString('bn-BD', { minimumFractio
 const tk = n => '৳ ' + bn(n);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CACHE = 'aruni_dash_v2'; // ড্যাশবোর্ডের সাথে একই ক্যাশ, তাই পেজ খুলতেই ডেটা পাওয়া যায়
-let rows = [], members = [];
+let rows = [], members = [], MONTH = '', ALL = null;
 
 // আজকের তারিখ (বাংলাদেশের স্থানীয় সময় অনুযায়ী, UTC নয়)
 function today() {
@@ -12,7 +12,7 @@ function today() {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 const fmtDate = raw => {
-  const d = new Date(raw);
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw + 'T00:00:00' : raw);
   return isNaN(d) ? esc(raw) : d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
 };
 function toast(text) {
@@ -22,8 +22,13 @@ function toast(text) {
 }
 
 function apply(data) {
+  ALL = data;
+  const months = monthsOf(data);
+  if (!MONTH || !months.includes(MONTH)) MONTH = months.includes(savedMonth()) ? savedMonth() : months.includes(thisMonth()) ? thisMonth() : months[0];
+  $('month').innerHTML = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
+  $('month').value = MONTH;
   members = (data.members || []).map(m => String(m[0] || '').trim()).filter(Boolean);
-  rows = (data.bazaar || []).filter(r => r[0] || r[3]);
+  rows = (data.bazaar || []).filter(r => (r[0] || r[3]) && ymOf(r[0]) === MONTH); // শুধু নির্বাচিত মাসের
   const names = [...new Set([...members, ...rows.map(r => String(r[1] || '').trim()).filter(Boolean)])];
 
   const cur = $('bazaar-shopper').value, flt = $('filter-shopper').value;
@@ -33,7 +38,7 @@ function apply(data) {
   $('filter-shopper').value = names.includes(flt) ? flt : 'ALL';
 
   const total = rows.reduce((s, r) => s + num(r[3]), 0);
-  const days = new Set(rows.map(r => String(r[0]).slice(0, 10))).size;
+  const days = new Set(rows.map(r => r[0])).size;
   $('k-total').textContent = tk(total);
   $('k-days').textContent = bn(days) + ' দিন';
   $('k-avg').textContent = tk(days ? total / days : 0);
@@ -59,8 +64,8 @@ function renderTable() {
 async function loadBazaarData() {
   const msg = $('msg');
   const cached = localStorage.getItem(CACHE);
-  if (cached && !rows.length) { try { apply(JSON.parse(cached).data); } catch (e) { /* নষ্ট ক্যাশ উপেক্ষা */ } }
-  if (!rows.length) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ বাজারের তালিকা লোড হচ্ছে…'; }
+  if (cached && !ALL) { try { apply(JSON.parse(cached).data); } catch (e) { /* নষ্ট ক্যাশ উপেক্ষা */ } }
+  if (!ALL) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ বাজারের তালিকা লোড হচ্ছে…'; }
   try {
     const data = await (await fetch(CONFIG.SCRIPT_URL)).json();
     try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { /* স্টোরেজ ভরা */ }
@@ -68,8 +73,8 @@ async function loadBazaarData() {
     $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
   } catch (err) {
     console.error(err);
-    $('sync').textContent = rows.length ? 'অফলাইন, আগের সংরক্ষিত হিসাব দেখানো হচ্ছে' : 'ডেটা আনা যায়নি';
-    if (!rows.length) {
+    $('sync').textContent = ALL ? 'অফলাইন, আগের সংরক্ষিত হিসাব দেখানো হচ্ছে' : 'ডেটা আনা যায়নি';
+    if (!ALL) {
       msg.hidden = false; msg.className = 'msg err';
       msg.innerHTML = 'ডেটা আনা যায়নি। ইন্টারনেট সংযোগ দেখে <button class="btn" type="button" id="retry">আবার চেষ্টা করুন</button>';
       $('retry').onclick = loadBazaarData;
@@ -106,5 +111,7 @@ $('bazaar-form').addEventListener('submit', async e => {
     loadBazaarData();
   }
 });
+
+$('month').addEventListener('change', e => { MONTH = e.target.value; saveMonth(MONTH); if (ALL) apply(ALL); });
 
 document.addEventListener('DOMContentLoaded', () => { $('bazaar-date').value = today(); loadBazaarData(); });
