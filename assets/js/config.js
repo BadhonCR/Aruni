@@ -14,11 +14,14 @@ function updateAdminUI() {
   const adminElements = document.querySelectorAll(".admin-only");
 
   if (btn) {
+    // ছোট লেবেল, যাতে মোবাইলের হেডারে ধরে। পূর্ণ বর্ণনা aria-label এ।
     if (isAdmin()) {
-      btn.textContent = "🔓 Admin Active (Logout)";
+      btn.textContent = "🔓 Logout";
+      btn.setAttribute("aria-label", "Admin হিসেবে লগইন আছে, লগআউট করতে চাপুন");
       btn.classList.add("unlocked");
     } else {
-      btn.textContent = "🔒 Admin Login";
+      btn.textContent = "🔒 Admin";
+      btn.setAttribute("aria-label", "Admin লগইন");
       btn.classList.remove("unlocked");
     }
   }
