@@ -236,3 +236,35 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
 .status-act{display:flex;gap:8px;align-items:center}
 .status-act input{border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:40px}
 .status-act input[hidden]{display:none}
+
+/* মাসিক রিপোর্ট কার্ড */
+.panel.report{margin-top:16px;border-top-color:var(--ink)}
+.rp-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rp-status{font-size:.85rem;color:var(--mut)}
+
+/* রিপোর্টের পাতা (স্ক্রিনের বাইরে বানিয়ে ছবি করা হয়), A4 = ৭৯৪×১১২৩px */
+.rp-stage{position:fixed;left:-10000px;top:0;width:794px;z-index:-1}
+.rp{width:794px;height:1123px;padding:34px 38px 56px;position:relative;background:#fff;color:#12201e;overflow:hidden;box-sizing:border-box;font-family:'Hind Siliguri',system-ui,sans-serif;font-size:12.5px;line-height:1.3}
+.rp-head{display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:3px solid var(--dawn);margin-bottom:12px}
+.rp-logo{width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--dawn);display:grid;place-items:center;font-weight:700;font-size:22px}
+.rp-head b{font-size:18px;display:block}.rp-head small{color:var(--mut);display:block}
+.rp-m{margin-left:auto;text-align:right}.rp-m b{font-size:17px;color:var(--brand)}
+.rp-boxes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
+.rp-box{border:1px solid var(--line);border-top:4px solid var(--brand);border-radius:8px;padding:8px 12px}
+.rp-box.fuel{border-top-color:var(--dawn)}
+.rp-box h3{font-size:14px;margin:0}.rp-box small{display:block;color:var(--mut);margin-bottom:4px}
+.rp-box>div{display:flex;justify-content:space-between;padding:2px 0;border-top:1px solid #eef2f0}
+.rp h3{font-size:14px;margin:12px 0 6px;line-height:18px}
+.rp table{width:100%;border-collapse:collapse;table-layout:fixed}
+.rp th,.rp td{height:24px;padding:0 6px;font-size:12px;line-height:1.2;border-bottom:1px solid #e1e8e5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.rp th{background:#eef4f2;color:#40524d;font-weight:600}
+.rp .r{text-align:right}.rp .pos{color:#0e7a3e;font-weight:600}.rp .neg{color:#c0392b;font-weight:600}
+.rp tr.tot td{background:#f2f6f5;font-weight:700;border-top:2px solid var(--ink)}
+.rp em{font-style:normal;color:var(--mut);font-size:11px}
+.rp-empty{color:var(--mut);margin:0}
+.rp-foot{position:absolute;left:38px;right:38px;bottom:22px;display:flex;justify-content:space-between;color:var(--mut);font-size:11px;border-top:1px solid var(--line);padding-top:6px}
+/* রিপোর্টের টেবিল মোবাইলের কার্ড-লেআউটে যেন না ভাঙে */
+.rp table{display:table}.rp thead{display:table-header-group}.rp tbody{display:table-row-group}
+.rp tr{display:table-row;border:0;padding:0;margin:0;background:none}
+.rp td,.rp th{display:table-cell;width:auto}
+.rp td::before{content:none;display:none}
