@@ -37,7 +37,7 @@
 <section class="hero">
   <div class="wrap hero-in">
     <div class="rate-box">
-      <p class="hero-l">বর্তমান মিল রেট <span class="chip" id="month">—</span></p>
+      <p class="hero-l">মিল রেট <label class="msel"><span class="sr">মাস নির্বাচন</span><select id="month"></select></label></p>
       <h1 id="rate" class="rate">৳ —</h1>
       <p class="hero-s">মোট বাজার খরচ ÷ মোট মিল</p>
     </div>
@@ -77,8 +77,10 @@
       <ul id="f-list" class="items"></ul>
       <div class="cashbox">
         <div><span>মোট আদায়যোগ্য</span><b id="f-dues">—</b></div>
-        <div><span>হাতে ক্যাশ</span><b>—</b></div>
-        <p>আদায়ের তথ্য যোগ হলে ক্যাশ দেখানো হবে।</p>
+        <div><span>আদায় হয়েছে</span><b id="f-paid">—</b></div>
+        <div><span>পাওনা (বকেয়া)</span><b id="f-owed" class="neg">—</b></div>
+        <div><span>হাতে ক্যাশ</span><b id="f-cash">—</b></div>
+        <p>ক্যাশ = আদায় − (ফিক্সড খরচ + ফিক্সড খাবার)। সিট ভাড়া বাদ দেওয়া হয়নি।</p>
       </div>
     </section>
   </div>
@@ -128,6 +130,7 @@
 
 <script src="assets/js/config.js"></script>
 <script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
 <script src="assets/js/dashboard.js"></script>
 </body>
 </html>
