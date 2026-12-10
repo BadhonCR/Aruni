@@ -8,21 +8,26 @@ let DATA = null, TAB = 'meal', MONTH = '', SORT = { key: 'uid', dir: 1 };
 
 function compute() {
   const d = DATA, v2 = d.version >= 2;
-  // Members কলাম: [0:UID, 1:Name, 2:Deposit, 3:Phone, 4:Room, 5:Inst, 6:Addr, 7:FB, 8:Photo, 9:Status, 10:Join, 11:Leave]
+  // Members কলাম: [0:UID, 1:Name, 2:Phone, 3:Room, 4:Inst, 5:Addr, 6:FB, 7:Photo, 8:Status, 9:Join, 10:Leave]
   const all = (d.members || []).filter(m => m[1]).map(m => ({
     uid: String(m[0] || '').trim(),
     name: String(m[1]).trim(),
-    legacyDep: num(m[2]),
-    room: num(m[4]) || null,
-    status: m[9] || 'Active',
-    join: m[10] || '',
-    leave: m[11] || ''
+    phone: m[2] ? String(m[2]).trim() : '',
+    room: num(m[3]) || null,
+    inst: m[4] || '',
+    address: m[5] || '',
+    fb: m[6] ? String(m[6]).trim() : '',
+    photo: m[7] || '',
+    status: m[8] || 'Active',
+    join: m[9] || '',
+    leave: m[10] || ''
   }));
 
   const nameToUid = Object.fromEntries(all.map(m => [m.name, m.uid]));
   const keyOf = (uid, name) => String(uid || '').trim() || nameToUid[String(name || '').trim()] || String(name || '').trim();
 
   const inM = s => ymOf(s) === MONTH;
+  const inMOrNoDate = s => !String(s || '').trim() || ymOf(s) === MONTH;
   const sumByKey = (rows, ui, ni, vi) => rows.reduce((o, r) => {
     const k = keyOf(r[ui], r[ni]);
     o[k] = (o[k] || 0) + num(r[vi]);
@@ -35,9 +40,11 @@ function compute() {
   const bazaar = (d.bazaar || []).filter(r => inM(r[0]));
   const meals = (d.meals || []).filter(r => inM(r[0]));
   const mm = sumByKey(meals, 1, 2, 3);
-  const dep = v2
-    ? sumByKey((d.deposits || []).filter(r => inM(r[0])), 1, 2, 3)
-    : Object.fromEntries(all.map(m => [m.uid || m.name, m.legacyDep]));
+
+  const rawDeposits = d.deposits || d.Deposits || [];
+  const hasDatedDeposits = rawDeposits.some(r => String(r[0] || '').trim() !== '');
+  const filteredDeposits = hasDatedDeposits ? rawDeposits.filter(r => inM(r[0])) : rawDeposits;
+  const dep = sumByKey(filteredDeposits, 1, 2, 3);
 
   const totalBazaar = sum(bazaar, 4), totalMeals = sum(meals, 3);
   const rate = totalMeals > 0 ? totalBazaar / totalMeals : 0;
@@ -52,13 +59,14 @@ function compute() {
   const totalDeposit = Object.values(dep).reduce((s, v) => s + v, 0);
 
   // ===== জ্বালানী ম্যানেজার =====
-  const fixedRows = (d.fixed || []).filter(r => !r[2] || inM(r[2]));
+  const fixedRows = (d.fixed || []).filter(r => inMOrNoDate(r[2]));
   const isFood = r => r[3] === 'food' || (!r[3] && /খাবার/.test(r[0]));
   const fx = { cost: fixedRows.filter(r => !isFood(r)), food: fixedRows.filter(isFood) };
   const fsum = { cost: sum(fx.cost, 1), food: sum(fx.food, 1) };
   const fuelMembers = all.filter(m => activeIn(m, MONTH));
   const n = fuelMembers.length, per = t => (n ? t / n : 0);
-  const paidBy = sumByKey((d.fuelDeposits || []).filter(r => inM(r[0])), 1, 2, 3);
+  const rawFuelDeps = d.fuelDeposits || d.FuelDeposits || [];
+  const paidBy = sumByKey(rawFuelDeps.filter(r => inM(r[0])), 1, 2, 3);
 
   const fuelMem = fuelMembers.map(m => {
     const k = m.uid || m.name;
@@ -70,6 +78,17 @@ function compute() {
   fuelMem.forEach(m => { if (m.room) (rooms[m.room] = rooms[m.room] || { n: 0, rate: m.seat }).n++; });
   const totalSeat = fuelMem.reduce((s, m) => s + m.seat, 0);
   const totalDues = fsum.cost + fsum.food + totalSeat;
+
+  const normBazaar = bazaar.map(r => [r[0], r[2], r[3], r[4]]);
+
+  return {
+    bazaar: normBazaar.sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    mealMem, fuelMem, n, rate, totalBazaar, totalMeals, totalDeposit, cash: totalDeposit - totalBazaar,
+    fx, fsum, per, rooms, totalSeat, totalDues, collected,
+    owed: fuelMem.reduce((s, m) => s + Math.max(0, m.rest), 0),
+    fuelCash: collected - fsum.cost - fsum.food
+  };
+}
 
   // report.js এর সামঞ্জস্যতার জন্য bazaar অ্যারে স্বাভাবিক রাখা
   const normBazaar = bazaar.map(r => [r[0], r[2], r[3], r[4]]);
