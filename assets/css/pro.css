@@ -201,3 +201,9 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
 .pc-foot b{font-size:1.1rem}
 .empty-p{color:var(--mut);padding:18px;text-align:center;grid-column:1/-1}
 @media(max-width:760px){.fgrid.two{grid-template-columns:1fr}}
+
+/* সেটিংস পেজ */
+.sub{font-size:.98rem;margin:18px 0 6px}
+.sub .amt{font-size:.85rem;font-weight:600}
+.panel .seg{margin-bottom:12px}
+.tags[hidden]{display:none}
