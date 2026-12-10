@@ -154,7 +154,7 @@ $('fuel-deposit-form').addEventListener('submit', e => {
   const uid = sel.value, name = sel.selectedOptions[0]?.dataset.name || '', amount = parseFloat($('fuel-amount').value);
   if (!uid) return toast('সদস্য নির্বাচন করুন');
   if (!(amount > 0)) return toast('টাকা ০ এর বেশি হতে হবে');
-  save($('submit-fuel-btn'), { sheet: 'FuelDeposit', uid, name, amount, date: $('fuel-date').value, note: $('fuel-note').value.trim() }, `${name}-এর ${tk(amount)} জ্বালানী ম্যানেজারের কাছে জমা হয়েছে`, () => {
+  save($('submit-fuel-btn'), { sheet: 'FuelDeposits', uid, name, amount, date: $('fuel-date').value, note: $('fuel-note').value.trim() }, `${name}-এর ${tk(amount)} জ্বালানী ম্যানেজারের কাছে জমা হয়েছে`, () => {
     $('fuel-amount').value = ''; $('fuel-note').value = '';
   });
 });
