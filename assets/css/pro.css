@@ -212,3 +212,8 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
 .brand-t b{overflow:hidden;text-overflow:ellipsis}
 .admin{flex-shrink:0}
 @media(max-width:380px){.brand-t small{display:none}.logo{width:36px;height:36px}.admin{padding:6px 11px}}
+
+/* মাস নির্বাচন */
+.sr{position:absolute;left:-9999px}
+.msel select{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 12px;font-size:.85rem;min-height:32px}
+.msel option{color:#12201e}
