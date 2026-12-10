@@ -2,11 +2,10 @@ const $ = id => document.getElementById(id);
 const num = v => parseFloat(v) || 0;
 const bn = n => Number(n || 0).toLocaleString('bn-BD', { maximumFractionDigits: 1 });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CACHE = 'aruni_dash_v2';
+const CACHE = 'aruni_dash_v3';
 const DEFAULT_MEALS = 4;
-let members = [], meals = [], built = '', MONTH = '', ALL = null;
+let members = [], meals = [], built = '', MONTH = '', ALL = null, MSORT = { key: 'uid', dir: 1 };
 
-// যেকোনো তারিখকে YYYY-MM-DD করা (স্থানীয় সময়ে)
 function ymd(raw) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
   const d = new Date(raw);
@@ -27,7 +26,6 @@ function sumToday() {
   $('today-meal-sum').textContent = bn([...document.querySelectorAll('.minput')].reduce((s, i) => s + (parseInt(i.value, 10) || 0), 0));
 }
 
-// নির্বাচিত তারিখের পুরনো মিল থাকলে ফর্মে তোলা, নাহলে ডিফল্ট ৪
 function populate() {
   const d = $('meal-date').value;
   const rec = meals.filter(r => r.d === d);
@@ -35,26 +33,63 @@ function populate() {
   $('edit-notice').hidden = !edit;
   $('submit-meals-btn').textContent = edit ? 'মিল আপডেট করুন' : 'মিল সেভ করুন';
   document.querySelectorAll('.minput').forEach(i => {
-    const f = rec.find(r => r.n === i.dataset.member);
+    const f = rec.find(r => (r.uid && r.uid === i.dataset.uid) || r.n === i.dataset.member);
     i.value = edit ? (f ? f.c : 0) : DEFAULT_MEALS;
   });
   sumToday();
 }
 
 function buildForm() {
-  const key = members.map(m => m.name).join('|');
-  if (key === built) return false; // সদস্য না বদলালে ফর্ম নতুন করে বানাবো না
+  const key = members.map(m => m.uid + ':' + m.name).join('|');
+  if (key === built) return false;
   built = key;
   $('meal-entry-list').innerHTML = members.map(m => `
     <div class="mrow">
-      <span class="who"><b>${esc(m.name)}</b>${m.room ? `<small>রুম ${bn(m.room)}</small>` : ''}</span>
+      <span class="who"><b>${m.uid ? `<span class="uid-tag">${esc(m.uid)}</span>` : ''}${esc(m.name)}</b>${m.room ? `<small>রুম ${bn(m.room)}</small>` : ''}</span>
       <span class="ctr">
         <button type="button" class="stepb" data-step="-1" aria-label="${esc(m.name)}-এর মিল কমান">−</button>
-        <input type="number" class="minput" inputmode="numeric" min="0" step="1" value="${DEFAULT_MEALS}" data-member="${esc(m.name)}" aria-label="${esc(m.name)}-এর মিল">
+        <input type="number" class="minput" inputmode="numeric" min="0" step="1" value="${DEFAULT_MEALS}" data-uid="${esc(m.uid)}" data-member="${esc(m.name)}" aria-label="${esc(m.name)}-এর মিল">
         <button type="button" class="stepb" data-step="1" aria-label="${esc(m.name)}-এর মিল বাড়ান">+</button>
       </span>
     </div>`).join('');
   return true;
+}
+
+function renderSummary() {
+  const vm = meals.filter(r => r.d.slice(0, 7) === MONTH);
+  const rows = members.map(m => {
+    const t = vm.filter(r => (r.uid && r.uid === m.uid) || (!r.uid && r.n === m.name)).reduce((s, r) => s + r.c, 0);
+    return { ...m, total: t };
+  });
+
+  rows.sort((a, b) => {
+    const { key, dir } = MSORT;
+    if (key === 'total') return (a.total - b.total) * dir;
+    return String(a[key] || '').localeCompare(String(b[key] || ''), 'bn', { numeric: true }) * dir;
+  });
+
+  let sbar = $('meal-sort-bar');
+  if (!sbar) {
+    sbar = document.createElement('div');
+    sbar.id = 'meal-sort-bar';
+    sbar.className = 'sort-bar';
+    $('summary').before(sbar);
+    sbar.addEventListener('click', e => {
+      const b = e.target.closest('[data-msort]');
+      if (!b) return;
+      const k = b.dataset.msort;
+      if (MSORT.key === k) MSORT.dir *= -1;
+      else { MSORT.key = k; MSORT.dir = k === 'total' ? -1 : 1; }
+      renderSummary();
+    });
+  }
+  sbar.innerHTML = '<span>সাজান:</span>' + [['uid', 'UID'], ['name', 'নাম'], ['total', 'মিল সংখ্যা']].map(([k, h]) =>
+    `<button type="button" class="sort-pill${MSORT.key === k ? ' on' : ''}" data-msort="${k}">${h}${MSORT.key === k ? (MSORT.dir === 1 ? ' ↑' : ' ↓') : ''}</button>`
+  ).join('');
+
+  $('summary').innerHTML = rows.length ? rows.map(m =>
+    `<li><span class="who"><b>${m.uid ? `<span class="uid-tag">${esc(m.uid)}</span>` : ''}${esc(m.name)}</b>${m.room ? `<small>রুম ${bn(m.room)}</small>` : ''}</span><span class="cnt">${bn(m.total)}</span></li>`
+  ).join('') : '<li class="empty">কোনো সদস্য নেই।</li>';
 }
 
 function apply(data) {
@@ -63,10 +98,22 @@ function apply(data) {
   if (!MONTH || !months.includes(MONTH)) MONTH = months.includes(savedMonth()) ? savedMonth() : months.includes(thisMonth()) ? thisMonth() : months[0];
   $('month').innerHTML = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
   $('month').value = MONTH;
-  members = (data.members || []).map(m => ({ name: String(m[0] || '').trim(), room: num(m[3]) || null })).filter(m => m.name);
-  meals = (data.meals || []).filter(r => r[0] && r[1]).map(r => ({ d: ymd(r[0]), n: String(r[1]).trim(), c: Math.floor(num(r[2])) }));
 
-  const vm = meals.filter(r => r.d.slice(0, 7) === MONTH); // নির্বাচিত মাসের মিল (ফর্ম সব তারিখই ধরে)
+  // Members: [0:UID, 1:Name, 2:Deposit, 3:Phone, 4:Room, ...]
+  members = (data.members || []).filter(m => m[1]).map(m => ({
+    uid: String(m[0] || '').trim(),
+    name: String(m[1] || '').trim(),
+    room: num(m[4]) || null
+  }));
+  // Meals: [0:Date, 1:UID, 2:MemberName, 3:MealCount]
+  meals = (data.meals || []).filter(r => r[0] && (r[1] || r[2])).map(r => ({
+    d: ymd(r[0]),
+    uid: String(r[1] || '').trim(),
+    n: String(r[2] || '').trim(),
+    c: Math.floor(num(r[3]))
+  }));
+
+  const vm = meals.filter(r => r.d.slice(0, 7) === MONTH);
   const total = vm.reduce((s, r) => s + r.c, 0);
   const days = new Set(vm.map(r => r.d)).size;
   $('k-total').textContent = bn(total);
@@ -74,14 +121,11 @@ function apply(data) {
   $('k-avg').textContent = bn(days ? total / days : 0);
   $('grand-total-meals').textContent = bn(total);
 
-  $('summary').innerHTML = members.length ? members.map(m => {
-    const t = vm.filter(r => r.n === m.name).reduce((s, r) => s + r.c, 0);
-    return `<li><span class="who"><b>${esc(m.name)}</b>${m.room ? `<small>রুম ${bn(m.room)}</small>` : ''}</span><span class="cnt">${bn(t)}</span></li>`;
-  }).join('') : '<li class="empty">কোনো সদস্য নেই।</li>';
+  renderSummary();
 
   const sel = $('filter-meal-member'), cur = sel.value;
-  sel.innerHTML = '<option value="ALL">সকল সদস্য</option>' + members.map(m => `<option>${esc(m.name)}</option>`).join('');
-  sel.value = members.some(m => m.name === cur) ? cur : 'ALL';
+  sel.innerHTML = '<option value="ALL">সকল সদস্য</option>' + members.map(m => `<option value="${esc(m.uid || m.name)}">${m.uid ? esc(m.uid) + ' - ' : ''}${esc(m.name)}</option>`).join('');
+  sel.value = members.some(m => (m.uid || m.name) === cur) ? cur : 'ALL';
 
   buildForm();
   populate();
@@ -92,7 +136,7 @@ function apply(data) {
 function renderHistory() {
   const f = $('filter-meal-member').value;
   const by = {};
-  meals.filter(r => r.d.slice(0, 7) === MONTH && (f === 'ALL' || r.n === f)).forEach(r => {
+  meals.filter(r => r.d.slice(0, 7) === MONTH && (f === 'ALL' || (r.uid || r.n) === f)).forEach(r => {
     const o = by[r.d] = by[r.d] || { c: 0, who: 0 };
     o.c += r.c; if (r.c > 0) o.who++;
   });
@@ -106,11 +150,11 @@ function renderHistory() {
 async function load() {
   const msg = $('msg');
   const cached = localStorage.getItem(CACHE);
-  if (cached && !meals.length) { try { apply(JSON.parse(cached).data); } catch (e) { /* নষ্ট ক্যাশ উপেক্ষা */ } }
+  if (cached && !meals.length) { try { apply(JSON.parse(cached).data); } catch (e) { } }
   if (!meals.length) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ মিলের হিসাব লোড হচ্ছে…'; }
   try {
     const data = await (await fetch(CONFIG.SCRIPT_URL)).json();
-    try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { /* স্টোরেজ ভরা */ }
+    try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { }
     apply(data);
     $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
   } catch (err) {
@@ -124,7 +168,6 @@ async function load() {
   }
 }
 
-// + / − বাটন
 $('meal-entry-list').addEventListener('click', e => {
   const b = e.target.closest('.stepb');
   if (!b) return;
@@ -143,7 +186,6 @@ $('filter-meal-member').addEventListener('change', renderHistory);
 $('refresh').addEventListener('click', load);
 $('month').addEventListener('change', e => { MONTH = e.target.value; saveMonth(MONTH); if (ALL) apply(ALL); });
 
-// ইতিহাস থেকে "সংশোধন" চাপলে ওই তারিখ ফর্মে আসবে
 $('history').addEventListener('click', e => {
   const b = e.target.closest('[data-edit]');
   if (!b) return;
@@ -152,14 +194,17 @@ $('history').addEventListener('click', e => {
   $('meal-form-card').scrollIntoView({ behavior: 'smooth' });
 });
 
-// Admin লগইন/লগআউটের পর ইতিহাসের সংশোধন বাটন হালনাগাদ
 const baseAdminUI = updateAdminUI;
 updateAdminUI = function () { baseAdminUI(); if (meals.length) renderHistory(); };
 
 $('meals-bulk-form').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = $('submit-meals-btn'), label = btn.textContent;
-  const records = [...document.querySelectorAll('.minput')].map(i => ({ member: i.dataset.member, count: parseInt(i.value, 10) || 0 }));
+  const records = [...document.querySelectorAll('.minput')].map(i => ({
+    uid: i.dataset.uid,
+    member: i.dataset.member,
+    count: parseInt(i.value, 10) || 0
+  }));
   btn.disabled = true; btn.textContent = 'সেভ হচ্ছে…';
   const result = await postMessData({ sheet: 'Meals', date: $('meal-date').value, records });
   btn.disabled = false; btn.textContent = label;
