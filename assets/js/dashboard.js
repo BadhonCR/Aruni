@@ -45,7 +45,7 @@ function compute() {
   const totalSeat = fuelMem.reduce((s, m) => s + m.seat, 0);
   const totalDues = fsum.cost + fsum.food + totalSeat;
 
-  return { mealMem, fuelMem, n, rate, totalBazaar, totalMeals, totalDeposit, cash: totalDeposit - totalBazaar,
+  return { bazaar: [...bazaar].sort((a, b) => String(a[0]).localeCompare(String(b[0]))), mealMem, fuelMem, n, rate, totalBazaar, totalMeals, totalDeposit, cash: totalDeposit - totalBazaar,
     fx, fsum, per, rooms, totalSeat, totalDues, collected, owed: fuelMem.reduce((s, m) => s + Math.max(0, m.rest), 0),
     fuelCash: collected - fsum.cost - fsum.food };
 }
