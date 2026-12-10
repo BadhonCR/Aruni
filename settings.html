@@ -37,14 +37,14 @@
 <section class="hero">
   <div class="wrap hero-in">
     <div>
-      <p class="hero-l">জমা ও খরচের ব্যবস্থাপনা</p>
+      <p class="hero-l">জমা ও খরচের ব্যবস্থাপনা <label class="msel"><span class="sr">মাস নির্বাচন</span><select id="month"></select></label></p>
       <h1 class="pt">সেটিংস</h1>
-      <p class="hero-s">মিল ম্যানেজার ও জ্বালানী ম্যানেজারের হিসাব আলাদা</p>
+      <p class="hero-s">মিল ম্যানেজার ও জ্বালানী ম্যানেজারের জমা-খরচ আলাদা</p>
     </div>
     <dl class="hero-k">
-      <div><dt>সদস্য</dt><dd id="k-count">—</dd></div>
-      <div><dt>মোট জমা (মিল ম্যানেজার)</dt><dd id="k-dep">—</dd></div>
-      <div><dt>মোট আদায়যোগ্য (জ্বালানী ম্যানেজার)</dt><dd id="k-dues">—</dd></div>
+      <div><dt>সক্রিয় সদস্য</dt><dd id="k-count">—</dd></div>
+      <div><dt>মিল ম্যানেজারের জমা</dt><dd id="k-dep">—</dd></div>
+      <div><dt>জ্বালানী ম্যানেজারের আদায়</dt><dd id="k-fuel">—</dd></div>
     </dl>
   </div>
 </section>
@@ -53,56 +53,76 @@
   <!-- শুধু Admin-এর জন্য -->
   <div class="admin-only" id="forms"><div class="duo">
     <section class="panel meal" aria-labelledby="t-dep">
-      <header class="ph"><h2 id="t-dep">মিল ম্যানেজার: টাকা জমা</h2><p>আগের সদস্য বাছলে জমার সাথে নতুন টাকা যোগ হবে। নতুন নাম লিখলে নতুন সদস্য যুক্ত হবে (রুম পরে “সদস্য” পেজ থেকে দিন)।</p></header>
+      <header class="ph"><h2 id="t-dep">মিল ম্যানেজার: টাকা জমা</h2><p>আগের সদস্য বেছে বা নতুন নাম লিখে জমা নিন। নতুন নামে সদস্য যুক্ত হবে (রুম, ঠিকানা “সদস্য” পেজ থেকে দিন)।</p></header>
       <form id="member-deposit-form">
         <div class="fld"><label for="existing-member-select">সদস্য নির্বাচন</label>
           <select id="existing-member-select"><option value="">— নতুন সদস্য যোগ করুন —</option></select></div>
         <div class="fld"><label for="member-name">সদস্যের নাম</label>
           <input type="text" id="member-name" placeholder="যেমন: বাঁধন চন্দ্র রায়" required></div>
-        <div class="fld"><label for="deposit-amount">জমার পরিমাণ (টাকা)</label>
-          <input type="number" id="deposit-amount" inputmode="decimal" placeholder="যেমন: 2000" min="1" step="any" required></div>
+        <div class="fgrid two">
+          <div class="fld"><label for="deposit-amount">জমার পরিমাণ (টাকা)</label>
+            <input type="number" id="deposit-amount" inputmode="decimal" placeholder="যেমন: 2000" min="1" step="any" required></div>
+          <div class="fld"><label for="deposit-date">তারিখ</label><input type="date" id="deposit-date" required></div>
+        </div>
         <button type="submit" id="submit-member-btn" class="btn">জমা সেভ করুন</button>
       </form>
     </section>
 
-    <section class="panel fuel" aria-labelledby="t-fix">
-      <header class="ph"><h2 id="t-fix">জ্বালানী ম্যানেজার: ফিক্সড খরচ ও খাবার</h2><p>সকল সদস্যের মধ্যে সমানভাবে ভাগ হবে। সিট ভাড়া রুম অনুযায়ী নিজে থেকে হিসাব হয়।</p></header>
-      <form id="fixed-cost-form">
-        <div class="seg" role="tablist" aria-label="খাতের ধরন">
-          <button type="button" role="tab" data-type="cost" aria-selected="true">ফিক্সড খরচ</button>
-          <button type="button" role="tab" data-type="food" aria-selected="false">ফিক্সড খাবার</button>
+    <section class="panel fuel" aria-labelledby="t-fuel">
+      <header class="ph"><h2 id="t-fuel">জ্বালানী ম্যানেজার</h2><p>সদস্যের জমা, ফিক্সড খরচ ও ফিক্সড খাবার। সিট ভাড়া রুম অনুযায়ী নিজে থেকে হিসাব হয়।</p></header>
+      <div class="seg" role="tablist" aria-label="কী যোগ করবেন">
+        <button type="button" role="tab" data-mode="deposit" aria-selected="true">সদস্যের জমা</button>
+        <button type="button" role="tab" data-mode="cost" aria-selected="false">ফিক্সড খরচ</button>
+        <button type="button" role="tab" data-mode="food" aria-selected="false">ফিক্সড খাবার</button>
+      </div>
+
+      <form id="fuel-deposit-form">
+        <div class="fld"><label for="fuel-member">কে জমা দিলেন</label><select id="fuel-member" required><option value="">সদস্য নির্বাচন করুন</option></select></div>
+        <div class="fgrid two">
+          <div class="fld"><label for="fuel-amount">টাকা</label><input type="number" id="fuel-amount" inputmode="decimal" placeholder="যেমন: 1000" min="1" step="any" required></div>
+          <div class="fld"><label for="fuel-date">তারিখ</label><input type="date" id="fuel-date" required></div>
         </div>
+        <div class="fld"><label for="fuel-note">নোট (ঐচ্ছিক)</label><input type="text" id="fuel-note" placeholder="যেমন: সিট ভাড়া ও বিল"></div>
+        <button type="submit" id="submit-fuel-btn" class="btn">জমা সেভ করুন</button>
+      </form>
+
+      <form id="fixed-cost-form" hidden>
         <div class="fld"><label for="fixed-title">খাতের নাম</label>
           <input type="text" id="fixed-title" placeholder="যেমন: বুয়া বিল" required>
           <div class="tags" id="fixed-tags">
             <button type="button" class="tag">বাসা ভাড়া</button><button type="button" class="tag">বুয়া বিল</button><button type="button" class="tag">বিদ্যুৎ বিল</button><button type="button" class="tag">গ্যাস বিল</button><button type="button" class="tag">ওয়াইফাই বিল</button><button type="button" class="tag">ময়লা বিল</button>
           </div>
         </div>
-        <div class="fld"><label for="fixed-amount">মোট বিল (টাকা)</label>
-          <input type="number" id="fixed-amount" inputmode="decimal" placeholder="যেমন: 1200" min="1" step="any" required></div>
+        <div class="fgrid two">
+          <div class="fld"><label for="fixed-amount">মোট বিল (টাকা)</label><input type="number" id="fixed-amount" inputmode="decimal" placeholder="যেমন: 1200" min="1" step="any" required></div>
+          <div class="fld"><label for="fixed-date">তারিখ</label><input type="date" id="fixed-date" required></div>
+        </div>
         <button type="submit" id="submit-fixed-btn" class="btn">ফিক্সড খরচ সেভ করুন</button>
       </form>
     </section>
   </div></div>
 
-  <div id="msg" class="msg" role="status" aria-live="polite">⏳ সদস্য ও খরচের তালিকা লোড হচ্ছে…</div>
+  <div id="msg" class="msg" role="status" aria-live="polite">⏳ তালিকা লোড হচ্ছে…</div>
 
   <div class="duo">
     <section class="panel meal" aria-labelledby="t-mem">
-      <header class="ph"><h2 id="t-mem">মিল ম্যানেজার: সদস্য ও মোট জমা</h2>
+      <header class="ph"><h2 id="t-mem">মিল ম্যানেজার: এই মাসের জমা</h2>
         <p>মোট জমা <b id="dep-total">—</b></p></header>
-      <ul id="members-list" class="lst"></ul>
-      <button id="refresh" class="btn ghost" type="button" style="margin-top:12px">রিফ্রেশ</button>
+      <ul id="dep-list" class="lst scroll"></ul>
     </section>
 
     <section class="panel fuel" aria-labelledby="t-fx">
-      <header class="ph"><h2 id="t-fx">জ্বালানী ম্যানেজার: খরচ ও ভাড়া</h2>
-        <p>ফিক্সড খরচ ও খাবার মোট <b id="fixed-total">—</b></p></header>
+      <header class="ph"><h2 id="t-fx">জ্বালানী ম্যানেজার: এই মাসের হিসাব</h2>
+        <p>ফিক্সড খরচ ও খাবার <b id="fixed-total">—</b> · আদায় <b id="fuel-total">—</b></p></header>
+      <h3 class="sub">ফিক্সড খরচ ও খাবার</h3>
       <ul id="fixed-list" class="items"></ul>
       <h3 class="sub">সিট ভাড়া (রুম অনুযায়ী) <span id="seat-total" class="amt"></span></h3>
       <ul id="seat-list" class="items"></ul>
+      <h3 class="sub">সদস্যদের জমা</h3>
+      <ul id="fuel-list" class="items"></ul>
     </section>
   </div>
+  <button id="refresh" class="btn ghost" type="button">রিফ্রেশ</button>
 </main>
 
 <div id="toast" class="toast" role="status" hidden></div>
@@ -131,6 +151,7 @@
 
 <script src="assets/js/config.js"></script>
 <script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
 <script src="assets/js/api.js"></script>
 <script src="assets/js/settings.js"></script>
 </body>
