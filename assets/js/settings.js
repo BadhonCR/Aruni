@@ -3,7 +3,7 @@ const num = v => parseFloat(v) || 0;
 const bn = n => Number(n || 0).toLocaleString('bn-BD', { maximumFractionDigits: 0 });
 const tk = n => '৳ ' + bn(n);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CACHE = 'aruni_dash_v2';
+const CACHE = 'aruni_dash_v3';
 let DATA = null, MONTH = '', MODE = 'deposit';
 
 function today() {
@@ -29,25 +29,31 @@ function apply(data) {
 
 function render() {
   const d = DATA, inM = s => ymOf(s) === MONTH;
-  const members = (d.members || []).filter(m => m[0]).map(m => ({ name: String(m[0]).trim(), room: num(m[3]) || null, status: m[8] || 'Active', join: m[9] || '', leave: m[10] || '' }));
+  const members = (d.members || []).filter(m => m[1]).map(m => ({
+    uid: String(m[0] || '').trim(),
+    name: String(m[1] || '').trim(),
+    room: num(m[4]) || null,
+    status: m[9] || 'Active',
+    join: m[10] || '',
+    leave: m[11] || ''
+  }));
   const active = members.filter(m => activeIn(m, MONTH));
 
-  // ফর্মের সদস্য তালিকা (রিফ্রেশে বাছাই করা নাম ধরে রাখা)
-  const opt = m => `<option value="${esc(m.name)}">${esc(m.name)}${m.status === 'Left' ? ' (ছেড়েছেন)' : ''}</option>`;
+  const opt = m => `<option value="${esc(m.uid)}" data-name="${esc(m.name)}">${m.uid ? esc(m.uid) + ' - ' : ''}${esc(m.name)}${m.status === 'Left' ? ' (ছেড়েছেন)' : ''}</option>`;
   const sel = $('existing-member-select'), fsel = $('fuel-member'), c1 = sel.value, c2 = fsel.value;
   sel.innerHTML = '<option value="">— নতুন সদস্য যোগ করুন —</option>' + members.map(opt).join('');
   fsel.innerHTML = '<option value="">সদস্য নির্বাচন করুন</option>' + members.map(opt).join('');
-  sel.value = members.some(m => m.name === c1) ? c1 : ''; fsel.value = members.some(m => m.name === c2) ? c2 : '';
+  sel.value = members.some(m => m.uid === c1) ? c1 : '';
+  fsel.value = members.some(m => m.uid === c2) ? c2 : '';
 
-  // মিল ম্যানেজারের জমা
+  // Deposits: [0:Date, 1:UID, 2:Name, 3:Amount]
   const deps = (d.deposits || []).filter(r => inM(r[0])).sort((a, b) => String(b[0]).localeCompare(String(a[0])));
-  const depTotal = deps.reduce((s, r) => s + num(r[2]), 0);
+  const depTotal = deps.reduce((s, r) => s + num(r[3]), 0);
   $('dep-total').textContent = tk(depTotal);
   $('dep-list').innerHTML = deps.length
-    ? deps.map(r => `<li><span class="who"><b>${esc(r[1])}</b><small>${fmtDay(r[0])}</small></span><span class="cnt">${tk(num(r[2]))}</span></li>`).join('')
-    : `<li class="empty">${d.version >= 2 ? 'এই মাসে কোনো জমা নেই।' : 'তারিখভিত্তিক জমা দেখতে Apps Script আপডেট করুন (ধাপ ২)।'}</li>`;
+    ? deps.map(r => `<li><span class="who"><b>${r[1] ? `<span class="uid-tag">${esc(r[1])}</span>` : ''}${esc(r[2])}</b><small>${fmtDay(r[0])}</small></span><span class="cnt">${tk(num(r[3]))}</span></li>`).join('')
+    : '<li class="empty">এই মাসে কোনো জমা নেই।</li>';
 
-  // জ্বালানী ম্যানেজার
   const fixed = (d.fixed || []).filter(r => !r[2] || inM(r[2])).sort((a, b) => String(b[2]).localeCompare(String(a[2])));
   const isFood = r => r[3] === 'food' || (!r[3] && /খাবার/.test(r[0]));
   const fixedTotal = fixed.reduce((s, r) => s + num(r[1]), 0);
@@ -65,12 +71,13 @@ function render() {
     ? seatRows.map(r => `<li><span>রুম ${bn(r.k)}<small>${bn(r.n)} জন × ${tk(r.rate)}${r.rate ? '' : ' (ভাড়া সেট করা নেই)'}</small></span><b>${tk(r.n * r.rate)}</b></li>`).join('')
     : '<li><span>সদস্যদের রুম নম্বর দিলে এখানে দেখাবে।</span></li>';
 
+  // FuelDeposits: [0:Date, 1:UID, 2:Name, 3:Amount, 4:Note]
   const fuel = (d.fuelDeposits || []).filter(r => inM(r[0])).sort((a, b) => String(b[0]).localeCompare(String(a[0])));
-  const fuelTotal = fuel.reduce((s, r) => s + num(r[2]), 0);
+  const fuelTotal = fuel.reduce((s, r) => s + num(r[3]), 0);
   $('fuel-total').textContent = tk(fuelTotal);
   $('fuel-list').innerHTML = fuel.length
-    ? fuel.map(r => `<li><span>${esc(r[1])}<small>${fmtDay(r[0])}${r[3] ? ', ' + esc(r[3]) : ''}</small></span><b>${tk(num(r[2]))}</b></li>`).join('')
-    : `<li><span>${d.version >= 2 ? 'এই মাসে কোনো জমা নেই।' : 'জ্বালানী জমার জন্য Apps Script আপডেট করুন (ধাপ ২)।'}</span></li>`;
+    ? fuel.map(r => `<li><span>${r[1] ? `<span class="uid-tag">${esc(r[1])}</span>` : ''}${esc(r[2])}<small>${fmtDay(r[0])}${r[4] ? ', ' + esc(r[4]) : ''}</small></span><b>${tk(num(r[3]))}</b></li>`).join('')
+    : '<li><span>এই মাসে কোনো জমা নেই।</span></li>';
 
   $('k-count').textContent = bn(active.length) + ' জন';
   $('k-dep').textContent = tk(depTotal);
@@ -80,11 +87,11 @@ function render() {
 async function load() {
   const msg = $('msg');
   const cached = localStorage.getItem(CACHE);
-  if (cached && !DATA) { try { apply(JSON.parse(cached).data); } catch (e) { /* নষ্ট ক্যাশ উপেক্ষা */ } }
+  if (cached && !DATA) { try { apply(JSON.parse(cached).data); } catch (e) { } }
   if (!DATA) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ তালিকা লোড হচ্ছে…'; }
   try {
     const data = await (await fetch(CONFIG.SCRIPT_URL)).json();
-    try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { /* স্টোরেজ ভরা */ }
+    try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { }
     apply(data);
     $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
   } catch (err) {
@@ -110,11 +117,12 @@ async function save(btn, payload, okText, after) {
 $('month').addEventListener('change', e => { MONTH = e.target.value; saveMonth(MONTH); if (DATA) render(); });
 $('refresh').addEventListener('click', load);
 $('existing-member-select').addEventListener('change', e => {
+  const opt = e.target.selectedOptions[0];
   const n = $('member-name');
-  n.value = e.target.value; n.readOnly = !!e.target.value;
+  n.value = opt && e.target.value ? opt.dataset.name : '';
+  n.readOnly = !!e.target.value;
 });
 
-// জ্বালানী ম্যানেজারের তিনটি মোড: জমা / ফিক্সড খরচ / ফিক্সড খাবার
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
   MODE = b.dataset.mode;
   document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-selected', x === b));
@@ -130,28 +138,27 @@ $('fixed-tags').addEventListener('click', e => {
   $('fixed-amount').focus();
 });
 
-// মিল ম্যানেজার: জমা (নতুন নাম হলে সদস্যও যুক্ত হয়)
 $('member-deposit-form').addEventListener('submit', e => {
   e.preventDefault();
+  const uid = $('existing-member-select').value;
   const name = $('member-name').value.trim(), amount = parseFloat($('deposit-amount').value);
   if (!(amount > 0)) return toast('জমা ০ টাকার বেশি হতে হবে');
-  save($('submit-member-btn'), { sheet: 'Members', name, deposit: amount, date: $('deposit-date').value }, `${name}-এর ${tk(amount)} জমা সেভ হয়েছে`, () => {
+  save($('submit-member-btn'), { sheet: 'Members', uid, name, deposit: amount, date: $('deposit-date').value }, `${name}-এর ${tk(amount)} জমা সেভ হয়েছে`, () => {
     $('existing-member-select').value = ''; $('member-name').value = ''; $('member-name').readOnly = false; $('deposit-amount').value = '';
   });
 });
 
-// জ্বালানী ম্যানেজার: সদস্যের জমা
 $('fuel-deposit-form').addEventListener('submit', e => {
   e.preventDefault();
-  const name = $('fuel-member').value, amount = parseFloat($('fuel-amount').value);
-  if (!name) return toast('সদস্য নির্বাচন করুন');
+  const sel = $('fuel-member');
+  const uid = sel.value, name = sel.selectedOptions[0]?.dataset.name || '', amount = parseFloat($('fuel-amount').value);
+  if (!uid) return toast('সদস্য নির্বাচন করুন');
   if (!(amount > 0)) return toast('টাকা ০ এর বেশি হতে হবে');
-  save($('submit-fuel-btn'), { sheet: 'FuelDeposit', name, amount, date: $('fuel-date').value, note: $('fuel-note').value.trim() }, `${name}-এর ${tk(amount)} জ্বালানী ম্যানেজারের কাছে জমা হয়েছে`, () => {
+  save($('submit-fuel-btn'), { sheet: 'FuelDeposit', uid, name, amount, date: $('fuel-date').value, note: $('fuel-note').value.trim() }, `${name}-এর ${tk(amount)} জ্বালানী ম্যানেজারের কাছে জমা হয়েছে`, () => {
     $('fuel-amount').value = ''; $('fuel-note').value = '';
   });
 });
 
-// জ্বালানী ম্যানেজার: ফিক্সড খরচ / খাবার (তারিখসহ)
 $('fixed-cost-form').addEventListener('submit', e => {
   e.preventDefault();
   const title = $('fixed-title').value.trim(), amount = parseFloat($('fixed-amount').value);
