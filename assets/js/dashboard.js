@@ -3,27 +3,51 @@ const num = v => parseFloat(v) || 0;
 const bn = (n, d = 0) => Number(n || 0).toLocaleString('bn-BD', { minimumFractionDigits: d, maximumFractionDigits: d });
 const tk = (n, d = 0) => (n < 0 ? '−৳ ' + bn(-n, d) : '৳ ' + bn(n, d));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CACHE = 'aruni_dash_v2';
-let DATA = null, TAB = 'meal', MONTH = '';
+const CACHE = 'aruni_dash_v3';
+let DATA = null, TAB = 'meal', MONTH = '', SORT = { key: 'uid', dir: 1 };
 
 function compute() {
   const d = DATA, v2 = d.version >= 2;
-  const all = (d.members || []).filter(m => m[0]).map(m => ({
-    name: String(m[0]).trim(), legacyDep: num(m[1]), room: num(m[3]) || null, status: m[8] || 'Active', join: m[9] || '', leave: m[10] || ''
+  // Members কলাম: [0:UID, 1:Name, 2:Deposit, 3:Phone, 4:Room, 5:Inst, 6:Addr, 7:FB, 8:Photo, 9:Status, 10:Join, 11:Leave]
+  const all = (d.members || []).filter(m => m[1]).map(m => ({
+    uid: String(m[0] || '').trim(),
+    name: String(m[1]).trim(),
+    legacyDep: num(m[2]),
+    room: num(m[4]) || null,
+    status: m[9] || 'Active',
+    join: m[10] || '',
+    leave: m[11] || ''
   }));
+
+  const nameToUid = Object.fromEntries(all.map(m => [m.name, m.uid]));
+  const keyOf = (uid, name) => String(uid || '').trim() || nameToUid[String(name || '').trim()] || String(name || '').trim();
+
   const inM = s => ymOf(s) === MONTH;
-  const sumBy = (rows, ki, vi) => rows.reduce((o, r) => ((o[r[ki]] = (o[r[ki]] || 0) + num(r[vi])), o), {});
+  const sumByKey = (rows, ui, ni, vi) => rows.reduce((o, r) => {
+    const k = keyOf(r[ui], r[ni]);
+    o[k] = (o[k] || 0) + num(r[vi]);
+    return o;
+  }, {});
   const sum = (rows, i) => rows.reduce((s, r) => s + num(r[i]), 0);
 
   // ===== মিল ম্যানেজার =====
-  const bazaar = (d.bazaar || []).filter(r => inM(r[0])), meals = (d.meals || []).filter(r => inM(r[0]));
-  const mm = sumBy(meals, 1, 2);
-  const dep = v2 ? sumBy((d.deposits || []).filter(r => inM(r[0])), 1, 2) : Object.fromEntries(all.map(m => [m.name, m.legacyDep]));
-  const totalBazaar = sum(bazaar, 3), totalMeals = sum(meals, 2);
+  // Bazaar: [0:Date, 1:UID, 2:Shopper, 3:Items, 4:Amount] | Meals: [0:Date, 1:UID, 2:Name, 3:Count] | Deposits: [0:Date, 1:UID, 2:Name, 3:Amount]
+  const bazaar = (d.bazaar || []).filter(r => inM(r[0]));
+  const meals = (d.meals || []).filter(r => inM(r[0]));
+  const mm = sumByKey(meals, 1, 2, 3);
+  const dep = v2
+    ? sumByKey((d.deposits || []).filter(r => inM(r[0])), 1, 2, 3)
+    : Object.fromEntries(all.map(m => [m.uid || m.name, m.legacyDep]));
+
+  const totalBazaar = sum(bazaar, 4), totalMeals = sum(meals, 3);
   const rate = totalMeals > 0 ? totalBazaar / totalMeals : 0;
-  const mealMem = all.filter(m => activeIn(m, MONTH) || mm[m.name] || dep[m.name]).map(m => {
-    const meals = mm[m.name] || 0, dp = dep[m.name] || 0, cost = meals * rate;
-    return { ...m, dep: dp, meals, cost, bal: Math.round(dp - cost) };
+  const mealMem = all.filter(m => {
+    const k = m.uid || m.name;
+    return activeIn(m, MONTH) || mm[k] || dep[k];
+  }).map(m => {
+    const k = m.uid || m.name;
+    const mc = mm[k] || 0, dp = dep[k] || 0, cost = mc * rate;
+    return { ...m, dep: dp, meals: mc, cost, bal: Math.round(dp - cost) };
   });
   const totalDeposit = Object.values(dep).reduce((s, v) => s + v, 0);
 
@@ -34,9 +58,11 @@ function compute() {
   const fsum = { cost: sum(fx.cost, 1), food: sum(fx.food, 1) };
   const fuelMembers = all.filter(m => activeIn(m, MONTH));
   const n = fuelMembers.length, per = t => (n ? t / n : 0);
-  const paidBy = sumBy((d.fuelDeposits || []).filter(r => inM(r[0])), 1, 2);
+  const paidBy = sumByKey((d.fuelDeposits || []).filter(r => inM(r[0])), 1, 2, 3);
+
   const fuelMem = fuelMembers.map(m => {
-    const fixed = per(fsum.cost) + per(fsum.food), seat = SEAT_RENT[m.room] || 0, due = fixed + seat, paid = paidBy[m.name] || 0;
+    const k = m.uid || m.name;
+    const fixed = per(fsum.cost) + per(fsum.food), seat = SEAT_RENT[m.room] || 0, due = fixed + seat, paid = paidBy[k] || 0;
     return { ...m, fixed, seat, due, paid, rest: Math.round(due - paid) };
   });
   const collected = Object.values(paidBy).reduce((s, v) => s + v, 0);
@@ -45,9 +71,16 @@ function compute() {
   const totalSeat = fuelMem.reduce((s, m) => s + m.seat, 0);
   const totalDues = fsum.cost + fsum.food + totalSeat;
 
-  return { bazaar: [...bazaar].sort((a, b) => String(a[0]).localeCompare(String(b[0]))), mealMem, fuelMem, n, rate, totalBazaar, totalMeals, totalDeposit, cash: totalDeposit - totalBazaar,
-    fx, fsum, per, rooms, totalSeat, totalDues, collected, owed: fuelMem.reduce((s, m) => s + Math.max(0, m.rest), 0),
-    fuelCash: collected - fsum.cost - fsum.food };
+  // report.js এর সামঞ্জস্যতার জন্য bazaar অ্যারে স্বাভাবিক রাখা
+  const normBazaar = bazaar.map(r => [r[0], r[2], r[3], r[4]]);
+
+  return {
+    bazaar: normBazaar.sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+    mealMem, fuelMem, n, rate, totalBazaar, totalMeals, totalDeposit, cash: totalDeposit - totalBazaar,
+    fx, fsum, per, rooms, totalSeat, totalDues, collected,
+    owed: fuelMem.reduce((s, m) => s + Math.max(0, m.rest), 0),
+    fuelCash: collected - fsum.cost - fsum.food
+  };
 }
 
 function render() {
@@ -93,31 +126,66 @@ function render() {
   $('msg').hidden = true;
 }
 
+function sortRows(arr) {
+  const { key, dir } = SORT;
+  return [...arr].sort((a, b) => {
+    const va = a[key] ?? '', vb = b[key] ?? '';
+    if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+    return String(va).localeCompare(String(vb), 'bn', { numeric: true }) * dir;
+  });
+}
+
 function renderTable(c) {
-  const q = $('q').value.trim(), meal = TAB === 'meal';
+  const q = $('q').value.trim().toLowerCase(), meal = TAB === 'meal';
   $('led-note').textContent = meal
-    ? 'মিল ম্যানেজারের হিসাব: জমা থেকে মিল খরচ বাদ দিয়ে ব্যালেন্স।'
-    : 'জ্বালানী ম্যানেজারের হিসাব: ফিক্সড খরচ, ফিক্সড খাবার ও রুম অনুযায়ী সিট ভাড়া, সদস্যের জমা বাদে বকেয়া।';
-  const heads = meal ? ['সদস্য', 'জমা', 'মিল', 'মিল খরচ', 'ব্যালেন্স'] : ['সদস্য', 'ফিক্সড', 'সিট ভাড়া', 'মোট দেয়', 'জমা দিয়েছেন', 'বকেয়া'];
-  $('tbl').tHead.innerHTML = '<tr>' + heads.map((h, i) => `<th${i ? ' class="r"' : ''}>${h}</th>`).join('') + '</tr>';
+    ? 'মিল ম্যানেজারের হিসাব: কলামের নামে ক্লিক করে ছোট-বড় বা বর্ণক্রমে সাজান।'
+    : 'জ্বালানী ম্যানেজারের হিসাব: কলামের নামে ক্লিক করে ছোট-বড় বা বর্ণক্রমে সাজান।';
+
+  const cols = meal
+    ? [['name', 'সদস্য'], ['dep', 'জমা'], ['meals', 'মিল'], ['cost', 'মিল খরচ'], ['bal', 'ব্যালেন্স']]
+    : [['name', 'সদস্য'], ['fixed', 'ফিক্সড'], ['seat', 'সিট ভাড়া'], ['due', 'মোট দেয়'], ['paid', 'জমা দিয়েছেন'], ['rest', 'বকেয়া']];
+
+  const arrow = k => SORT.key === k ? (SORT.dir === 1 ? ' ↑' : ' ↓') : ' ↕';
+  $('tbl').tHead.innerHTML = '<tr>' + cols.map(([k, h], i) =>
+    `<th data-sort="${k}" class="sortable${i ? ' r' : ''}">${h}${arrow(k)}</th>`
+  ).join('') + '</tr>';
+
+  // মোবাইল ভিউয়ের জন্য সর্টিং পিল বার
+  let sbar = $('dash-sort-bar');
+  if (!sbar) {
+    sbar = document.createElement('div');
+    sbar.id = 'dash-sort-bar';
+    sbar.className = 'sort-bar';
+    $('led-note').after(sbar);
+    sbar.addEventListener('click', e => {
+      const b = e.target.closest('[data-sort]');
+      if (!b) return;
+      toggleSort(b.dataset.sort);
+    });
+  }
+  sbar.innerHTML = '<span>সাজান:</span>' + [['uid', 'UID'], ...cols].map(([k, h]) =>
+    `<button type="button" class="sort-pill${SORT.key === k ? ' on' : ''}" data-sort="${k}">${h}${SORT.key === k ? (SORT.dir === 1 ? ' ↑' : ' ↓') : ''}</button>`
+  ).join('');
 
   const src = meal ? c.mealMem : c.fuelMem;
-  const list = q ? src.filter(m => m.name.includes(q)) : src;
-  const cell = (i, v, cls = '') => `<td data-label="${heads[i]}" class="r ${cls}">${v}</td>`;
-  const who = m => `<td class="who" data-label="${heads[0]}"><b>${esc(m.name)}</b>${m.status === 'Left' ? '<small>মেস ছেড়েছেন</small>' : m.room ? `<small>রুম ${bn(m.room)}</small>` : ''}</td>`;
+  const filtered = q ? src.filter(m => m.name.toLowerCase().includes(q) || m.uid.toLowerCase().includes(q)) : src;
+  const list = sortRows(filtered);
+
+  const cell = (i, v, cls = '') => `<td data-label="${cols[i][1]}" class="r ${cls}">${v}</td>`;
+  const who = m => `<td class="who" data-label="${cols[0][1]}"><b>${m.uid ? `<span class="uid-tag">${esc(m.uid)}</span>` : ''}${esc(m.name)}</b>${m.status === 'Left' ? '<small>মেস ছেড়েছেন</small>' : m.room ? `<small>রুম ${bn(m.room)}</small>` : ''}</td>`;
   const balTxt = b => (b >= 0 ? `+ ${tk(b)} পাবে` : `− ${tk(-b)} দেবে`);
   const restTxt = r => (r > 0 ? [tk(r) + ' বাকি', 'neg'] : r === 0 ? ['পরিশোধিত', 'pos'] : [tk(-r) + ' অগ্রিম', 'pos']);
 
   let rows;
-  if (!src.length) rows = `<tr><td class="empty" colspan="${heads.length}">এই মাসে কোনো সদস্যের তথ্য নেই।</td></tr>`;
-  else if (!list.length) rows = `<tr><td class="empty" colspan="${heads.length}">এই নামে কেউ নেই।</td></tr>`;
+  if (!src.length) rows = `<tr><td class="empty" colspan="${cols.length}">এই মাসে কোনো সদস্যের তথ্য নেই।</td></tr>`;
+  else if (!list.length) rows = `<tr><td class="empty" colspan="${cols.length}">এই নামে বা UID-তে কেউ নেই।</td></tr>`;
   else {
     rows = list.map(m => '<tr>' + who(m) + (meal
       ? cell(1, tk(m.dep)) + cell(2, bn(m.meals)) + cell(3, tk(m.cost)) + cell(4, balTxt(m.bal), m.bal >= 0 ? 'pos' : 'neg')
       : cell(1, tk(m.fixed)) + cell(2, tk(m.seat)) + cell(3, tk(m.due), 'strong') + cell(4, tk(m.paid)) + cell(5, ...restTxt(m.rest))) + '</tr>').join('');
     if (!q) {
-      const tot = (k) => src.reduce((s, m) => s + m[k], 0);
-      rows += `<tr class="total"><td class="who" data-label="${heads[0]}"><b>মোট</b></td>` + (meal
+      const tot = k => src.reduce((s, m) => s + m[k], 0);
+      rows += `<tr class="total"><td class="who" data-label="${cols[0][1]}"><b>মোট</b></td>` + (meal
         ? cell(1, tk(c.totalDeposit)) + cell(2, bn(c.totalMeals)) + cell(3, tk(c.totalBazaar)) + cell(4, balTxt(Math.round(c.cash)), c.cash >= 0 ? 'pos' : 'neg')
         : cell(1, tk(tot('fixed'))) + cell(2, tk(c.totalSeat)) + cell(3, tk(c.totalDues), 'strong') + cell(4, tk(c.collected)) + cell(5, tk(c.owed) + ' বাকি', 'neg')) + '</tr>';
     }
@@ -125,15 +193,26 @@ function renderTable(c) {
   $('tbl').tBodies[0].innerHTML = rows;
 }
 
+function toggleSort(key) {
+  if (SORT.key === key) SORT.dir *= -1;
+  else { SORT.key = key; SORT.dir = (key === 'name' || key === 'uid') ? 1 : -1; }
+  if (DATA) renderTable(compute());
+}
+
+$('tbl').tHead.addEventListener('click', e => {
+  const th = e.target.closest('[data-sort]');
+  if (th) toggleSort(th.dataset.sort);
+});
+
 async function load() {
   const msg = $('msg');
   const cached = localStorage.getItem(CACHE);
-  if (cached && !DATA) { try { DATA = JSON.parse(cached).data; render(); } catch (e) { /* ক্যাশ নষ্ট হলে উপেক্ষা */ } }
+  if (cached && !DATA) { try { DATA = JSON.parse(cached).data; render(); } catch (e) { } }
   if (!DATA) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ হিসাব লোড হচ্ছে…'; }
   $('sync').textContent = 'হালনাগাদ হচ্ছে…';
   try {
     DATA = await (await fetch(CONFIG.SCRIPT_URL)).json();
-    try { localStorage.setItem(CACHE, JSON.stringify({ data: DATA, time: Date.now() })); } catch (e) { /* স্টোরেজ ভরা */ }
+    try { localStorage.setItem(CACHE, JSON.stringify({ data: DATA, time: Date.now() })); } catch (e) { }
     render();
     $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
   } catch (err) {
