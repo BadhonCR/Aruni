@@ -101,6 +101,14 @@
     <p id="led-note" class="led-note"></p>
     <div class="tbl-wrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
   </section>
+  <section class="panel report" aria-labelledby="t-rp">
+    <header class="ph"><h2 id="t-rp">মাসিক রিপোর্ট ডাউনলোড</h2><p>নির্বাচিত মাসের দুই ম্যানেজারের পূর্ণ হিসাব, সদস্য ও বাজারের তালিকাসহ</p></header>
+    <div class="rp-actions">
+      <button type="button" class="btn" data-report="pdf">PDF ডাউনলোড</button>
+      <button type="button" class="btn ghost" data-report="png">PNG ছবি ডাউনলোড</button>
+      <span id="rp-status" class="rp-status" role="status" aria-live="polite"></span>
+    </div>
+  </section>
 </main>
 
 <footer class="foot">
@@ -132,5 +140,6 @@
 <script src="assets/js/rates.js"></script>
 <script src="assets/js/month.js"></script>
 <script src="assets/js/dashboard.js"></script>
+<script src="assets/js/report.js"></script>
 </body>
 </html>
