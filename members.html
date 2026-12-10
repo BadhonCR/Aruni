@@ -39,12 +39,12 @@
     <div>
       <p class="hero-l">ছাত্রাবাসের পরিবার</p>
       <h1 class="pt">সদস্যবৃন্দ</h1>
-      <p class="hero-s">যোগাযোগ, রুম ও বর্তমান জমার তথ্য</p>
+      <p class="hero-s">যোগাযোগ, ঠিকানা ও মেসের তথ্য। প্রাক্তন সদস্যদের তথ্যও সংরক্ষিত থাকে</p>
     </div>
     <dl class="hero-k">
-      <div><dt>মোট সদস্য</dt><dd id="k-count">—</dd></div>
+      <div><dt>সক্রিয় সদস্য</dt><dd id="k-count">—</dd></div>
+      <div><dt>প্রাক্তন সদস্য</dt><dd id="k-left">—</dd></div>
       <div><dt>ব্যবহৃত রুম</dt><dd id="k-rooms">—</dd></div>
-      <div><dt>মোট জমা</dt><dd id="k-dep">—</dd></div>
     </dl>
   </div>
 </section>
@@ -52,16 +52,32 @@
 <main class="wrap">
   <!-- শুধু Admin-এর জন্য -->
   <section class="panel form admin-only" id="member-info-form-card" aria-labelledby="t-new">
-    <header class="ph"><h2 id="t-new">সদস্যের তথ্য যোগ / আপডেট</h2><p>রুম বেছে নিলে সিট ভাড়া নিজে থেকে হিসাব হবে</p></header>
+    <header class="ph"><h2 id="form-title">নতুন সদস্য যোগ করুন</h2><p id="form-sub">নাম দিয়ে নতুন সদস্য যোগ হবে। আগের সদস্যের তথ্য বদলাতে নিচের তালিকার “এডিট” চাপুন</p></header>
     <form id="member-profile-form">
       <div class="fgrid two">
         <div class="fld"><label for="prof-name">সদস্যের নাম</label><input type="text" id="prof-name" placeholder="যেমন: বাঁধন চন্দ্র রায়" required></div>
         <div class="fld"><label for="prof-phone">মোবাইল নম্বর</label><input type="tel" id="prof-phone" inputmode="tel" placeholder="যেমন: 017XXXXXXXX"></div>
         <div class="fld"><label for="prof-room">রুম নম্বর</label><select id="prof-room"><option value="">রুম নির্বাচন করুন</option></select></div>
         <div class="fld"><label for="prof-inst">শিক্ষাপ্রতিষ্ঠান / পেশা</label><input type="text" id="prof-inst" placeholder="যেমন: কারমাইকেল কলেজ"></div>
+        <div class="fld"><label for="prof-address">স্থায়ী ঠিকানা</label><input type="text" id="prof-address" placeholder="গ্রাম/মহল্লা, থানা, জেলা"></div>
+        <div class="fld"><label for="prof-fb">Facebook ID বা প্রোফাইল লিংক</label><input type="text" id="prof-fb" placeholder="যেমন: badhon.roy বা https://facebook.com/…"></div>
+        <div class="fld"><label for="prof-join">মেসে যোগদানের তারিখ</label><input type="date" id="prof-join"></div>
+        <div class="fld"><label for="prof-photo">ছবি</label>
+          <div class="photo-row"><img id="pprev" class="pprev" alt="ছবির প্রিভিউ" hidden><input type="file" id="prof-photo" accept="image/*"></div></div>
       </div>
-      <button type="submit" id="save-prof-btn" class="btn">তথ্য সংরক্ষণ করুন</button>
+      <div class="form-actions">
+        <button type="submit" id="save-prof-btn" class="btn">তথ্য সংরক্ষণ করুন</button>
+        <button type="button" id="reset-form" class="btn ghost" hidden>নতুন সদস্য যোগ করুন</button>
+      </div>
     </form>
+
+    <div id="status-box" class="statusbox" hidden>
+      <div><b id="status-title">মেসের অবস্থা</b><small id="status-note"></small></div>
+      <div class="status-act">
+        <input type="date" id="status-date" aria-label="তারিখ">
+        <button type="button" id="status-btn" class="btn ghost">মেস ছেড়েছেন</button>
+      </div>
+    </div>
   </section>
 
   <div id="msg" class="msg" role="status" aria-live="polite">⏳ সদস্যদের তথ্য লোড হচ্ছে…</div>
@@ -70,9 +86,14 @@
     <div class="led-head">
       <h2 id="t-list">সদস্য তালিকা</h2>
       <div class="tools">
-        <input id="search-member-input" type="search" placeholder="নাম, রুম বা প্রতিষ্ঠান" aria-label="সদস্য খুঁজুন" autocomplete="off">
+        <input id="search-member-input" type="search" placeholder="নাম, রুম, প্রতিষ্ঠান বা ঠিকানা" aria-label="সদস্য খুঁজুন" autocomplete="off">
         <button id="refresh" class="btn" type="button">রিফ্রেশ</button>
       </div>
+    </div>
+    <div class="seg" role="tablist" aria-label="সদস্যের ধরন">
+      <button role="tab" data-f="active" aria-selected="true">সক্রিয়</button>
+      <button role="tab" data-f="left" aria-selected="false">প্রাক্তন</button>
+      <button role="tab" data-f="all" aria-selected="false">সকল</button>
     </div>
     <div id="cards" class="pcards"></div>
   </section>
