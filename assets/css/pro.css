@@ -268,3 +268,10 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
 .rp tr{display:table-row;border:0;padding:0;margin:0;background:none}
 .rp td,.rp th{display:table-cell;width:auto}
 .rp td::before{content:none;display:none}
+/* UID ব্যাজ ও সর্টিং বাটন */
+.uid-tag { display: inline-block; font-family: monospace; font-size: .72rem; background: #e9efed; color: var(--ink); padding: 1px 6px; border-radius: 6px; margin-right: 5px; font-weight: 600; }
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sortable:hover { background: #e3ece9; color: var(--ink); }
+.sort-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: .82rem; color: var(--mut); }
+.sort-pill { border: 1px solid var(--line); background: #f4f8f7; border-radius: 999px; padding: 3px 10px; font-size: .8rem; cursor: pointer; font-weight: 600; }
+.sort-pill.on { background: var(--ink); color: #fff; border-color: var(--ink); }
