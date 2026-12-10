@@ -32,10 +32,15 @@ function apply(data) {
 
 function render() {
   const d = DATA, inM = s => ymOf(s) === MONTH;
-  // Members: [0:UID, 1:Name, 2:Deposit(পুরনো মোট), 3:Phone, 4:Room, ..., 9:Status, 10:Join, 11:Leave]
+  // Members: [0:UID, 1:Name, 2:Phone, 3:Room, 4:Inst, 5:Addr, 6:FB, 7:Photo, 8:Status, 9:Join, 10:Leave]
   const members = (d.members || []).filter(m => m[1]).map(m => ({
-    uid: String(m[0] || '').trim(), name: String(m[1] || '').trim(), legacy: num(m[2]),
-    room: num(m[4]) || null, status: m[9] || 'Active', join: m[10] || '', leave: m[11] || ''
+    uid: String(m[0] || '').trim(),
+    name: String(m[1]).trim(),
+    legacy: 0,
+    room: num(m[3]) || null,
+    status: m[8] || 'Active',
+    join: m[9] || '',
+    leave: m[10] || ''
   }));
   const active = members.filter(m => activeIn(m, MONTH));
 
@@ -46,7 +51,6 @@ function render() {
   sel.value = members.some(m => m.uid === c1) ? c1 : '';
   fsel.value = members.some(m => m.uid === c2) ? c2 : '';
 
-  // ডেটা ঠিকমতো আসছে কিনা পরীক্ষা
   const allDeps = depRows(d), allFuel = fuelRows(d), warn = [];
   if (allDeps === null) warn.push('সার্ভার থেকে <b>Deposits</b> ডেটা আসছে না। Apps Script-এর doGet-এ deposits পাঠানো হচ্ছে কিনা দেখুন।');
   if (allFuel === null) warn.push('সার্ভার থেকে <b>FuelDeposits</b> ডেটা আসছে না। Apps Script-এর doGet-এ fuelDeposits পাঠানো হচ্ছে কিনা দেখুন।');
@@ -54,17 +58,13 @@ function render() {
   $('diag').innerHTML = warn.join('<br>');
 
   // ===== মিল ম্যানেজার: Deposits [0:Date, 1:UID, 2:Name, 3:Amount] =====
-  const deps = monthRows(allDeps, MONTH);
+  const hasDatedDeps = (allDeps || []).some(r => r && String(r[0] || '').trim() !== '');
+  const deps = hasDatedDeps ? monthRows(allDeps, MONTH) : (allDeps || []).filter(r => r && (r[1] || r[2]) && num(r[3]) > 0);
   const depTotal = deps.reduce((s, r) => s + num(r[3]), 0);
   $('dep-total').textContent = tk(depTotal);
-  let depHtml = deps.map(r => `<li><span class="who"><b>${r[1] ? `<span class="uid-tag">${esc(r[1])}</span>` : ''}${esc(r[2])}</b><small>${fmtDay(r[0])}</small></span><span class="cnt">${tk(num(r[3]))}</span></li>`).join('');
-  if (!deps.length) {
-    const old = members.filter(m => m.legacy > 0);
-    depHtml = '<li class="empty">এই মাসে Deposits শিটে কোনো জমা নেই।</li>' + (old.length
-      ? '<li class="empty"><b>Members শিটে সংরক্ষিত পুরনো মোট জমা (মাসভিত্তিক নয়):</b></li>' +
-        old.map(m => `<li><span class="who"><b>${m.uid ? `<span class="uid-tag">${esc(m.uid)}</span>` : ''}${esc(m.name)}</b></span><span class="cnt">${tk(m.legacy)}</span></li>`).join('')
-      : '');
-  }
+  const depHtml = deps.length
+    ? deps.map(r => `<li><span class="who"><b>${r[1] ? `<span class="uid-tag">${esc(r[1])}</span>` : ''}${esc(r[2])}</b><small>${r[0] ? fmtDay(r[0]) : 'তারিখ উল্লেখ নেই'}</small></span><span class="cnt">${tk(num(r[3]))}</span></li>`).join('')
+    : '<li class="empty">এই মাসে Deposits শিটে কোনো জমা নেই।</li>';
   $('dep-list').innerHTML = depHtml;
 
   // ===== জ্বালানী ম্যানেজার: ফিক্সড =====
