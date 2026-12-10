@@ -3,7 +3,7 @@ const num = v => parseFloat(v) || 0;
 const bn = n => Number(n || 0).toLocaleString('bn-BD', { maximumFractionDigits: 0 });
 const tk = n => '৳ ' + bn(n);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CACHE = 'aruni_dash_v2';
+const CACHE = 'aruni_dash_v3';
 let members = [], FILTER = 'active', editing = null, photoData = '';
 
 const first = n => { try { return [...new Intl.Segmenter('bn', { granularity: 'grapheme' }).segment(n)][0].segment; } catch (e) { return Array.from(n)[0] || '?'; } };
@@ -14,7 +14,6 @@ function toast(text) {
   t.textContent = text; t.hidden = false;
   clearTimeout(toast.id); toast.id = setTimeout(() => (t.hidden = true), 3200);
 }
-// Facebook: শুধু http(s) লিংক বা ID গ্রহণ, নইলে ID ধরে লিংক বানানো
 const fbUrl = v => /^https?:\/\//i.test(v) ? v : 'https://facebook.com/' + encodeURIComponent(v.replace(/^@/, '').replace(/^(www\.)?(facebook|fb)\.com\//i, ''));
 const fbText = v => v.replace(/^https?:\/\/(www\.|m\.)?(facebook|fb)\.com\//i, '').replace(/\/$/, '') || 'Facebook';
 const photoOk = u => /^https:\/\/(drive|lh3)\.google(usercontent)?\.com\//.test(u);
@@ -22,9 +21,20 @@ const photoOk = u => /^https:\/\/(drive|lh3)\.google(usercontent)?\.com\//.test(
 $('prof-room').innerHTML += Object.keys(SEAT_RENT).map(r => `<option value="${r}">রুম ${bn(r)} (ভাড়া ${tk(SEAT_RENT[r])})</option>`).join('');
 
 function apply(data) {
-  members = (data.members || []).filter(m => m[0]).map(m => ({
-    name: String(m[0]).trim(), dep: num(m[1]), phone: m[2] ? String(m[2]).trim() : '', room: num(m[3]) || null, inst: m[4] || '',
-    address: m[5] || '', fb: m[6] ? String(m[6]).trim() : '', photo: m[7] || '', status: m[8] === 'Left' ? 'Left' : 'Active', join: m[9] || '', leave: m[10] || ''
+  // Members: [0:UID, 1:Name, 2:Deposit, 3:Phone, 4:Room, 5:Inst, 6:Addr, 7:FB, 8:Photo, 9:Status, 10:Join, 11:Leave]
+  members = (data.members || []).filter(m => m[1]).map(m => ({
+    uid: String(m[0] || '').trim(),
+    name: String(m[1] || '').trim(),
+    dep: num(m[2]),
+    phone: m[3] ? String(m[3]).trim() : '',
+    room: num(m[4]) || null,
+    inst: m[5] || '',
+    address: m[6] || '',
+    fb: m[7] ? String(m[7]).trim() : '',
+    photo: m[8] || '',
+    status: m[9] === 'Left' ? 'Left' : 'Active',
+    join: m[10] || '',
+    leave: m[11] || ''
   }));
   const act = members.filter(m => m.status !== 'Left');
   $('k-count').textContent = bn(act.length) + ' জন';
@@ -42,13 +52,13 @@ function render() {
   });
   const list = members.map((m, i) => ({ m, i })).filter(({ m }) =>
     (FILTER === 'all' || (FILTER === 'left') === (m.status === 'Left')) &&
-    (!q || [m.name, m.inst, m.address].some(t => t.toLowerCase().includes(q)) || (m.room && (String(m.room) === q || ('রুম ' + bn(m.room)).includes(q)))));
+    (!q || [m.uid, m.name, m.inst, m.address].some(t => t.toLowerCase().includes(q)) || (m.room && (String(m.room) === q || ('রুম ' + bn(m.room)).includes(q)))));
 
   $('cards').innerHTML = list.length ? list.map(({ m, i }) => `
     <article class="pc${m.status === 'Left' ? ' is-left' : ''}">
       <div class="pc-top">
         <span class="av" aria-hidden="true">${photoOk(m.photo) ? `<img src="${esc(m.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<i>${esc(first(m.name))}</i></span>
-        <div><h3>${esc(m.name)}</h3>
+        <div><h3>${m.uid ? `<span class="uid-tag">${esc(m.uid)}</span>` : ''}${esc(m.name)}</h3>
           ${m.status === 'Left' ? `<span class="rchip left">প্রাক্তন${m.leave ? ', ' + day(m.leave) : ''}</span>` : `<span class="rchip">${m.room ? `রুম ${bn(m.room)}` : 'রুম নেই'}</span>`}</div>
       </div>
       <ul class="pc-meta">
@@ -68,11 +78,11 @@ function render() {
 async function load() {
   const msg = $('msg');
   const cached = localStorage.getItem(CACHE);
-  if (cached && !members.length) { try { apply(JSON.parse(cached).data); } catch (e) { /* নষ্ট ক্যাশ উপেক্ষা */ } }
+  if (cached && !members.length) { try { apply(JSON.parse(cached).data); } catch (e) { } }
   if (!members.length) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ সদস্যদের তথ্য লোড হচ্ছে…'; }
   try {
     const data = await (await fetch(CONFIG.SCRIPT_URL)).json();
-    try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { /* স্টোরেজ ভরা */ }
+    try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { }
     apply(data);
     $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
   } catch (err) {
@@ -86,7 +96,6 @@ async function load() {
   }
 }
 
-// ছবি ছোট করা (৩২০×৩২০ বর্গ, JPEG) যাতে দ্রুত আপলোড হয়
 function shrink(file, size = 320) {
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
@@ -105,20 +114,20 @@ function shrink(file, size = 320) {
 function resetForm() {
   editing = null; photoData = '';
   $('member-profile-form').reset();
-  $('prof-name').readOnly = false; $('prof-join').value = today();
+  $('prof-join').value = today();
   $('pprev').hidden = true; $('status-box').hidden = true; $('reset-form').hidden = true;
   $('form-title').textContent = 'নতুন সদস্য যোগ করুন';
-  $('form-sub').textContent = 'নাম দিয়ে নতুন সদস্য যোগ হবে। আগের সদস্যের তথ্য বদলাতে নিচের তালিকার “এডিট” চাপুন';
+  $('form-sub').textContent = 'নতুন সদস্য যোগ হলে স্বয়ংক্রিয়ভাবে নতুন UID তৈরি হবে';
 }
 
 function startEdit(m) {
   editing = m; photoData = '';
-  $('prof-name').value = m.name; $('prof-name').readOnly = true;
+  $('prof-name').value = m.name;
   $('prof-phone').value = m.phone; $('prof-room').value = m.room ? String(m.room) : '';
   $('prof-inst').value = m.inst; $('prof-address').value = m.address; $('prof-fb').value = m.fb; $('prof-join').value = m.join;
   $('pprev').hidden = !photoOk(m.photo); if (photoOk(m.photo)) $('pprev').src = m.photo;
-  $('form-title').textContent = m.name + '-এর তথ্য আপডেট';
-  $('form-sub').textContent = 'নাম বদলানো যায় না। ছবি না বদলাতে চাইলে নতুন ছবি দেবেন না';
+  $('form-title').textContent = `${m.uid ? '[' + m.uid + '] ' : ''}${m.name}-এর তথ্য আপডেট`;
+  $('form-sub').textContent = 'UID অপরিবর্তিত থাকবে, নামসহ অন্যান্য তথ্য সংশোধন করতে পারবেন';
   $('reset-form').hidden = false;
   const left = m.status === 'Left';
   $('status-box').hidden = false;
@@ -139,7 +148,7 @@ async function save(btn, payload, okText, after) {
 }
 
 $('cards').addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) startEdit(members[b.dataset.edit]); });
-$('cards').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true); // ছবি না এলে নামের অক্ষর দেখাবে
+$('cards').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);
 $('search-member-input').addEventListener('input', render);
 $('refresh').addEventListener('click', load);
 $('reset-form').addEventListener('click', resetForm);
@@ -149,7 +158,6 @@ document.querySelectorAll('.seg [data-f]').forEach(b => b.addEventListener('clic
   render();
 }));
 
-// Admin লগইন/লগআউটের পর এডিট বাটন হালনাগাদ
 const baseAdminUI = updateAdminUI;
 updateAdminUI = function () { baseAdminUI(); if (members.length) render(); };
 
@@ -165,18 +173,27 @@ $('member-profile-form').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('prof-name').value.trim();
   if (!editing && members.some(m => m.name.normalize('NFC') === name.normalize('NFC'))) return toast('এই নামে সদস্য আগে থেকেই আছেন, তালিকা থেকে “এডিট” করুন');
-  const payload = { sheet: 'Members', name, phone: $('prof-phone').value.trim(), room: $('prof-room').value, institution: $('prof-inst').value.trim(),
-    address: $('prof-address').value.trim(), facebook: $('prof-fb').value.trim() };
+  const payload = {
+    sheet: 'Members',
+    uid: editing ? editing.uid : '',
+    name,
+    phone: $('prof-phone').value.trim(),
+    room: $('prof-room').value,
+    institution: $('prof-inst').value.trim(),
+    address: $('prof-address').value.trim(),
+    facebook: $('prof-fb').value.trim()
+  };
   if ($('prof-join').value) payload.joinDate = $('prof-join').value;
   if (photoData) payload.photo = photoData;
   save($('save-prof-btn'), payload, name + (editing ? '-এর তথ্য সংরক্ষিত হয়েছে' : ' সদস্য হিসেবে যুক্ত হয়েছেন'), resetForm);
 });
 
-// মেস ছাড়া / আবার সক্রিয়: সারি মুছে না, শুধু স্ট্যাটাস বদলায়
 $('status-btn').addEventListener('click', () => {
   if (!editing) return;
   const left = editing.status === 'Left', name = editing.name;
-  const payload = left ? { sheet: 'Members', name, status: 'Active' } : { sheet: 'Members', name, status: 'Left', leaveDate: $('status-date').value || today() };
+  const payload = left
+    ? { sheet: 'Members', uid: editing.uid, name, status: 'Active' }
+    : { sheet: 'Members', uid: editing.uid, name, status: 'Left', leaveDate: $('status-date').value || today() };
   save($('status-btn'), payload, left ? name + ' আবার সক্রিয় হয়েছেন' : name + ' মেস ছেড়েছেন হিসেবে চিহ্নিত হয়েছে', resetForm);
 });
 
