@@ -158,3 +158,29 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
 .cashbox span{display:block;font-size:.8rem;color:var(--mut)}
 .cashbox b{font-size:1.2rem}
 .cashbox p{grid-column:1/-1;font-size:.75rem;color:var(--mut)}
+
+/* মিল পেজ */
+.mtools{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.mtools .fld{margin:0}.mtools .btn{min-height:44px}
+.editn{background:var(--fuel-bg);border-left:4px solid var(--dawn);border-radius:8px;padding:8px 12px;font-size:.85rem;margin-bottom:12px}
+.editn[hidden]{display:none}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;border:1px solid var(--line);border-radius:12px;padding:2px 14px;margin-bottom:12px}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.who small{display:block;font-size:.75rem;color:var(--mut);line-height:1.3}
+.ctr{display:flex;align-items:center;gap:6px}
+.stepb{width:40px;height:40px;border:1px solid var(--line);background:#f4f8f7;border-radius:10px;font-size:1.3rem;line-height:1;cursor:pointer}
+.stepb:active{background:var(--meal-bg)}
+.minput{width:54px;height:40px;text-align:center;font-weight:700;border:1px solid var(--line);border-radius:10px;background:#fff;-moz-appearance:textfield;appearance:textfield}
+.minput::-webkit-inner-spin-button,.minput::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.savebar{position:sticky;bottom:12px;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;box-shadow:0 6px 18px rgba(14,47,43,.3)}
+.savebar b{font-size:1.2rem}
+.savebar .btn{background:var(--dawn);color:var(--ink)}
+.lst{list-style:none}
+.lst li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.lst .cnt{font-weight:700;font-size:1.05rem;color:var(--brand)}
+.lst .hr{display:flex;align-items:center;gap:10px}
+.lst .empty{justify-content:center;color:var(--mut)}
+.lst.scroll{max-height:460px;overflow-y:auto}
+.btn.sm{min-height:34px;padding:4px 12px;font-size:.8rem}
+.ph .tools{margin:-6px 0 12px}
+@media(max-width:760px){.mgrid{grid-template-columns:1fr}.savebar{bottom:calc(76px + env(safe-area-inset-bottom,0px))}.lst.scroll{max-height:none}}
