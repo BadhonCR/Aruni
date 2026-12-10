@@ -79,19 +79,7 @@ function compute() {
   const totalSeat = fuelMem.reduce((s, m) => s + m.seat, 0);
   const totalDues = fsum.cost + fsum.food + totalSeat;
 
-  const normBazaar = bazaar.map(r => [r[0], r[2], r[3], r[4]]);
-
-  return {
-    bazaar: normBazaar.sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
-    mealMem, fuelMem, n, rate, totalBazaar, totalMeals, totalDeposit, cash: totalDeposit - totalBazaar,
-    fx, fsum, per, rooms, totalSeat, totalDues, collected,
-    owed: fuelMem.reduce((s, m) => s + Math.max(0, m.rest), 0),
-    fuelCash: collected - fsum.cost - fsum.food
-  };
-}
-
-  // report.js এর সামঞ্জস্যতার জন্য bazaar অ্যারে স্বাভাবিক রাখা
-  const normBazaar = bazaar.map(r => [r[0], r[2], r[3], r[4]]);
+const normBazaar = bazaar.map(r => [r[0], r[2], r[3], r[4]]);
 
   return {
     bazaar: normBazaar.sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
