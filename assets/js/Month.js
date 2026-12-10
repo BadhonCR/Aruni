@@ -1,0 +1,21 @@
+// মাসভিত্তিক হিসাবের সহায়ক (সব পেজে ব্যবহারযোগ্য)
+const pad2 = n => String(n).padStart(2, '0');
+// 'yyyy-MM-dd' হলে সরাসরি মাস, নইলে (পুরনো ISO তারিখ) স্থানীয় সময়ে
+function ymOf(s) {
+  s = String(s || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(0, 7);
+  const d = new Date(s);
+  return isNaN(d) ? '' : d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+}
+const thisMonth = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); };
+const monthLabel = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' }); };
+// ডেটায় যত মাসের তথ্য আছে + চলতি মাস, নতুন মাস আগে
+function monthsOf(d) {
+  const set = new Set([thisMonth()]);
+  [['bazaar', 0], ['meals', 0], ['deposits', 0], ['fuelDeposits', 0], ['fixed', 2]].forEach(([k, i]) => (d[k] || []).forEach(r => { const m = ymOf(r[i]); if (m) set.add(m); }));
+  return [...set].sort().reverse();
+}
+const savedMonth = () => { try { return localStorage.getItem('aruni_month') || ''; } catch (e) { return ''; } };
+const saveMonth = m => { try { localStorage.setItem('aruni_month', m); } catch (e) { /* উপেক্ষা */ } };
+// সদস্য ওই মাসে সক্রিয় কিনা: জয়েনের মাস থেকে শুরু, ছাড়ার মাস পর্যন্ত (পরের মাস থেকে ফিক্সড ও সিট ভাড়া নেই)
+const activeIn = (m, M) => (!m.join || ymOf(m.join) <= M) && (!m.leave || M <= ymOf(m.leave));
