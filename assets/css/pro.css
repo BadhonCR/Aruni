@@ -207,3 +207,8 @@ td.empty{text-align:center;color:var(--mut);padding:24px}
 .sub .amt{font-size:.85rem;font-weight:600}
 .panel .seg{margin-bottom:12px}
 .tags[hidden]{display:none}
+
+/* ছোট মোবাইলে হেডার */
+.brand-t b{overflow:hidden;text-overflow:ellipsis}
+.admin{flex-shrink:0}
+@media(max-width:380px){.brand-t small{display:none}.logo{width:36px;height:36px}.admin{padding:6px 11px}}
