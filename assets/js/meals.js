@@ -4,10 +4,11 @@ const bn = n => Number(n || 0).toLocaleString('bn-BD', { maximumFractionDigits: 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CACHE = 'aruni_dash_v2';
 const DEFAULT_MEALS = 4;
-let members = [], meals = [], built = '';
+let members = [], meals = [], built = '', MONTH = '', ALL = null;
 
 // যেকোনো তারিখকে YYYY-MM-DD করা (স্থানীয় সময়ে)
 function ymd(raw) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
   const d = new Date(raw);
   if (isNaN(d)) return String(raw).trim();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -57,18 +58,24 @@ function buildForm() {
 }
 
 function apply(data) {
+  ALL = data;
+  const months = monthsOf(data);
+  if (!MONTH || !months.includes(MONTH)) MONTH = months.includes(savedMonth()) ? savedMonth() : months.includes(thisMonth()) ? thisMonth() : months[0];
+  $('month').innerHTML = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
+  $('month').value = MONTH;
   members = (data.members || []).map(m => ({ name: String(m[0] || '').trim(), room: num(m[3]) || null })).filter(m => m.name);
   meals = (data.meals || []).filter(r => r[0] && r[1]).map(r => ({ d: ymd(r[0]), n: String(r[1]).trim(), c: Math.floor(num(r[2])) }));
 
-  const total = meals.reduce((s, r) => s + r.c, 0);
-  const days = new Set(meals.map(r => r.d)).size;
+  const vm = meals.filter(r => r.d.slice(0, 7) === MONTH); // নির্বাচিত মাসের মিল (ফর্ম সব তারিখই ধরে)
+  const total = vm.reduce((s, r) => s + r.c, 0);
+  const days = new Set(vm.map(r => r.d)).size;
   $('k-total').textContent = bn(total);
   $('k-days').textContent = bn(days) + ' দিন';
   $('k-avg').textContent = bn(days ? total / days : 0);
   $('grand-total-meals').textContent = bn(total);
 
   $('summary').innerHTML = members.length ? members.map(m => {
-    const t = meals.filter(r => r.n === m.name).reduce((s, r) => s + r.c, 0);
+    const t = vm.filter(r => r.n === m.name).reduce((s, r) => s + r.c, 0);
     return `<li><span class="who"><b>${esc(m.name)}</b>${m.room ? `<small>রুম ${bn(m.room)}</small>` : ''}</span><span class="cnt">${bn(t)}</span></li>`;
   }).join('') : '<li class="empty">কোনো সদস্য নেই।</li>';
 
@@ -85,7 +92,7 @@ function apply(data) {
 function renderHistory() {
   const f = $('filter-meal-member').value;
   const by = {};
-  meals.filter(r => f === 'ALL' || r.n === f).forEach(r => {
+  meals.filter(r => r.d.slice(0, 7) === MONTH && (f === 'ALL' || r.n === f)).forEach(r => {
     const o = by[r.d] = by[r.d] || { c: 0, who: 0 };
     o.c += r.c; if (r.c > 0) o.who++;
   });
@@ -134,6 +141,7 @@ $('all0').addEventListener('click', () => setAll(0));
 $('meal-date').addEventListener('change', populate);
 $('filter-meal-member').addEventListener('change', renderHistory);
 $('refresh').addEventListener('click', load);
+$('month').addEventListener('change', e => { MONTH = e.target.value; saveMonth(MONTH); if (ALL) apply(ALL); });
 
 // ইতিহাস থেকে "সংশোধন" চাপলে ওই তারিখ ফর্মে আসবে
 $('history').addEventListener('click', e => {
