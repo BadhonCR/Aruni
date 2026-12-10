@@ -2,206 +2,136 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>সদস্য ও সেটিংস | অরুণি ছাত্রাবাস (ARUNI CHATRABAS)</title>
-  <link rel="stylesheet" href="assets/css/style.css">
-  <style>
-    .two-col-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 20px;
-      margin-bottom: 20px;
-    }
-    .form-group { margin-bottom: 12px; }
-    .form-group label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin-bottom: 5px;
-    }
-    .form-control {
-      width: 100%;
-      padding: 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 0.95rem;
-      background: #fff;
-    }
-    .form-control:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
-    .quick-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-    }
-    .tag-btn {
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      padding: 3px 10px;
-      border-radius: 15px;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-    .tag-btn:hover { background: #e2e8f0; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e2f2b">
+  <meta name="description" content="অরুণি ছাত্রাবাসের জমা, ফিক্সড খরচ ও সিট ভাড়া">
+  <title>সেটিংস | অরুণি ছাত্রাবাস</title>
+  <link rel="stylesheet" href="assets/css/pro.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.3c2.2.6 3.5 2.4 3.5 5.7"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"/></symbol>
+  <symbol id="i-meal" viewBox="0 0 24 24"><path d="M3 12h18a9 9 0 0 1-18 0zM8 8c0-1.5 1-1.5 1-3M12 8c0-1.5 1-1.5 1-3M16 8c0-1.5 1-1.5 1-3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+</svg>
 
-  <!-- কমন হেডার ও নেভিগেশন বার -->
-  <header class="main-header">
-    <div class="container header-content">
-      <div class="brand">
-        <h1>অরুণি ছাত্রাবাস <span class="en-title">(ARUNI CHATRABAS)</span></h1>
-        <p class="location">📍 গোমস্তাপাড়া, রংপুর</p>
-      </div>
-      <div class="header-actions">
-        <span id="current-month-badge" class="badge">ডিসেম্বর ২০২৬</span>
-        <button id="admin-toggle-btn" class="btn btn-outline">🔒 Admin Login</button>
-      </div>
-    </div>
-
-    <nav class="main-nav">
-      <div class="container nav-links">
-        <a href="index.html">📊 ড্যাশবোর্ড</a>
-        <a href="bazaar.html">🛒 বাজার</a>
-        <a href="meals.html">🍽️ মিল</a>
-        <a href="settings.html" class="active">⚙️ সদস্য ও সেটিংস</a>
-      </div>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="অরুণি ছাত্রাবাস, ড্যাশবোর্ড">
+      <span class="logo">অ</span>
+      <span class="brand-t"><b>অরুণি ছাত্রাবাস</b><small>গোমস্তাপাড়া, রংপুর</small></span>
+    </a>
+    <nav class="nav" aria-label="প্রধান মেনু">
+      <a href="index.html"><svg class="ico"><use href="#i-home"/></svg><span>ড্যাশবোর্ড</span></a>
+      <a href="members.html"><svg class="ico"><use href="#i-users"/></svg><span>সদস্য</span></a>
+      <a href="bazaar.html"><svg class="ico"><use href="#i-cart"/></svg><span>বাজার</span></a>
+      <a href="meals.html"><svg class="ico"><use href="#i-meal"/></svg><span>মিল</span></a>
+      <a href="settings.html" class="on" aria-current="page"><svg class="ico"><use href="#i-gear"/></svg><span>সেটিংস</span></a>
     </nav>
-  </header>
+    <button id="admin-toggle-btn" class="admin" type="button">🔒 Admin Login</button>
+  </div>
+</header>
 
-  <main class="container">
+<section class="hero">
+  <div class="wrap hero-in">
+    <div>
+      <p class="hero-l">জমা ও খরচের ব্যবস্থাপনা</p>
+      <h1 class="pt">সেটিংস</h1>
+      <p class="hero-s">মিল ম্যানেজার ও জ্বালানী ম্যানেজারের হিসাব আলাদা</p>
+    </div>
+    <dl class="hero-k">
+      <div><dt>সদস্য</dt><dd id="k-count">—</dd></div>
+      <div><dt>মোট জমা (মিল ম্যানেজার)</dt><dd id="k-dep">—</dd></div>
+      <div><dt>মোট আদায়যোগ্য (জ্বালানী ম্যানেজার)</dt><dd id="k-dues">—</dd></div>
+    </dl>
+  </div>
+</section>
 
-    <!-- [Admin Only] এন্ট্রি ফর্মসমূহ -->
-    <div class="admin-only" style="display: none;">
-      <div class="two-col-grid">
-        
-        <!-- ফর্ম ১: নতুন সদস্য যোগ / টাকা জমা -->
-        <section class="card" style="border-top: 4px solid var(--green); margin-bottom: 0;">
-          <div class="section-header">
-            <h3>👤 সদস্য যোগ / টাকা জমা (Deposit)</h3>
+<main class="wrap">
+  <!-- শুধু Admin-এর জন্য -->
+  <div class="admin-only" id="forms"><div class="duo">
+    <section class="panel meal" aria-labelledby="t-dep">
+      <header class="ph"><h2 id="t-dep">মিল ম্যানেজার: টাকা জমা</h2><p>আগের সদস্য বাছলে জমার সাথে নতুন টাকা যোগ হবে। নতুন নাম লিখলে নতুন সদস্য যুক্ত হবে (রুম পরে “সদস্য” পেজ থেকে দিন)।</p></header>
+      <form id="member-deposit-form">
+        <div class="fld"><label for="existing-member-select">সদস্য নির্বাচন</label>
+          <select id="existing-member-select"><option value="">— নতুন সদস্য যোগ করুন —</option></select></div>
+        <div class="fld"><label for="member-name">সদস্যের নাম</label>
+          <input type="text" id="member-name" placeholder="যেমন: বাঁধন চন্দ্র রায়" required></div>
+        <div class="fld"><label for="deposit-amount">জমার পরিমাণ (টাকা)</label>
+          <input type="number" id="deposit-amount" inputmode="decimal" placeholder="যেমন: 2000" min="1" step="any" required></div>
+        <button type="submit" id="submit-member-btn" class="btn">জমা সেভ করুন</button>
+      </form>
+    </section>
+
+    <section class="panel fuel" aria-labelledby="t-fix">
+      <header class="ph"><h2 id="t-fix">জ্বালানী ম্যানেজার: ফিক্সড খরচ ও খাবার</h2><p>সকল সদস্যের মধ্যে সমানভাবে ভাগ হবে। সিট ভাড়া রুম অনুযায়ী নিজে থেকে হিসাব হয়।</p></header>
+      <form id="fixed-cost-form">
+        <div class="seg" role="tablist" aria-label="খাতের ধরন">
+          <button type="button" role="tab" data-type="cost" aria-selected="true">ফিক্সড খরচ</button>
+          <button type="button" role="tab" data-type="food" aria-selected="false">ফিক্সড খাবার</button>
+        </div>
+        <div class="fld"><label for="fixed-title">খাতের নাম</label>
+          <input type="text" id="fixed-title" placeholder="যেমন: বুয়া বিল" required>
+          <div class="tags" id="fixed-tags">
+            <button type="button" class="tag">বাসা ভাড়া</button><button type="button" class="tag">বুয়া বিল</button><button type="button" class="tag">বিদ্যুৎ বিল</button><button type="button" class="tag">গ্যাস বিল</button><button type="button" class="tag">ওয়াইফাই বিল</button><button type="button" class="tag">ময়লা বিল</button>
           </div>
-          <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
-            নতুন সদস্যের নাম লিখলে নতুন যুক্ত হবে। আগের সদস্যের নাম সিলেক্ট করলে পূর্বের জমার সাথে নতুন টাকা যোগ হবে।
-          </p>
+        </div>
+        <div class="fld"><label for="fixed-amount">মোট বিল (টাকা)</label>
+          <input type="number" id="fixed-amount" inputmode="decimal" placeholder="যেমন: 1200" min="1" step="any" required></div>
+        <button type="submit" id="submit-fixed-btn" class="btn">ফিক্সড খরচ সেভ করুন</button>
+      </form>
+    </section>
+  </div></div>
 
-          <form id="member-deposit-form">
-            <div class="form-group">
-              <label for="existing-member-select">আগের সদস্য নির্বাচন (অথবা নিচে নতুন নাম লিখুন)</label>
-              <select id="existing-member-select" class="form-control">
-                <option value="">-- নতুন সদস্য যোগ করুন --</option>
-              </select>
-            </div>
+  <div id="msg" class="msg" role="status" aria-live="polite">⏳ সদস্য ও খরচের তালিকা লোড হচ্ছে…</div>
 
-            <div class="form-group" id="new-member-name-group">
-              <label for="member-name">সদস্যের নাম</label>
-              <input type="text" id="member-name" class="form-control" placeholder="যেমন: বাঁধন চন্দ্র রায়" required>
-            </div>
+  <div class="duo">
+    <section class="panel meal" aria-labelledby="t-mem">
+      <header class="ph"><h2 id="t-mem">মিল ম্যানেজার: সদস্য ও মোট জমা</h2>
+        <p>মোট জমা <b id="dep-total">—</b></p></header>
+      <ul id="members-list" class="lst"></ul>
+      <button id="refresh" class="btn ghost" type="button" style="margin-top:12px">রিফ্রেশ</button>
+    </section>
 
-            <div class="form-group">
-              <label for="deposit-amount">জমার পরিমাণ (টাকা)</label>
-              <input type="number" id="deposit-amount" class="form-control" placeholder="যেমন: 2000" min="0" step="any" required>
-            </div>
+    <section class="panel fuel" aria-labelledby="t-fx">
+      <header class="ph"><h2 id="t-fx">জ্বালানী ম্যানেজার: খরচ ও ভাড়া</h2>
+        <p>ফিক্সড খরচ ও খাবার মোট <b id="fixed-total">—</b></p></header>
+      <ul id="fixed-list" class="items"></ul>
+      <h3 class="sub">সিট ভাড়া (রুম অনুযায়ী) <span id="seat-total" class="amt"></span></h3>
+      <ul id="seat-list" class="items"></ul>
+    </section>
+  </div>
+</main>
 
-            <button type="submit" id="submit-member-btn" class="btn btn-primary">💾 জমা সেভ করুন</button>
-          </form>
-        </section>
+<div id="toast" class="toast" role="status" hidden></div>
 
-        <!-- ফর্ম ২: ফিক্সড খরচ যোগ -->
-        <section class="card" style="border-top: 4px solid var(--orange); margin-bottom: 0;">
-          <div class="section-header">
-            <h3>🏠 ফিক্সড খরচ যোগ করুন</h3>
-          </div>
-          <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
-            বাসা ভাড়া, বুয়া বিল বা ইউটিলিটি বিল যোগ করুন (সকল সদস্যের মধ্যে সমানভাবে ভাগ হবে)।
-          </p>
-
-          <form id="fixed-cost-form">
-            <div class="form-group">
-              <label for="fixed-title">খরচের খাত</label>
-              <input type="text" id="fixed-title" class="form-control" placeholder="যেমন: বাসা ভাড়া" required>
-              <div class="quick-tags">
-                <button type="button" class="tag-btn" onclick="setFixedTitle('বাসা ভাড়া')">+ বাসা ভাড়া</button>
-                <button type="button" class="tag-btn" onclick="setFixedTitle('বুয়া বিল')">+ বুয়া বিল</button>
-                <button type="button" class="tag-btn" onclick="setFixedTitle('বিদ্যুৎ বিল')">+ বিদ্যুৎ বিল</button>
-                <button type="button" class="tag-btn" onclick="setFixedTitle('গ্যাস বিল')">+ গ্যাস বিল</button>
-                <button type="button" class="tag-btn" onclick="setFixedTitle('ওয়াইফাই বিল')">+ ওয়াইফাই বিল</button>
-                <button type="button" class="tag-btn" onclick="setFixedTitle('ময়লা বিল')">+ ময়লা বিল</button>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="fixed-amount">মোট বিল (টাকা)</label>
-              <input type="number" id="fixed-amount" class="form-control" placeholder="যেমন: 12000" min="1" step="any" required>
-            </div>
-
-            <button type="submit" id="submit-fixed-btn" class="btn btn-primary">💾 ফিক্সড খরচ সেভ করুন</button>
-          </form>
-        </section>
-
-      </div>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="f-brand">
+      <span class="logo">অ</span>
+      <div><b>অরুণি ছাত্রাবাস</b><p>গোমস্তাপাড়া, রংপুর<br>মিল, বাজার ও খরচের স্বচ্ছ হিসাব, সবার জন্য।</p></div>
     </div>
-
-    <!-- লোডিং ইন্ডিকেটর -->
-    <div id="loading-spinner" class="loading-box">
-      ⏳ সদস্য ও খরচের তালিকা লোড হচ্ছে...
+    <div>
+      <h3>পেজ</h3>
+      <a href="index.html">ড্যাশবোর্ড</a><a href="members.html">সদস্য</a><a href="bazaar.html">বাজার</a><a href="meals.html">মিল</a><a href="settings.html">সেটিংস</a>
     </div>
-
-    <!-- তালিকা সেকশন (সবার জন্য দৃশ্যমান) -->
-    <div class="two-col-grid" id="lists-section" style="display: none;">
-      
-      <!-- বর্তমান সদস্যদের তালিকা -->
-      <section class="card" style="margin-bottom: 0;">
-        <div class="section-header">
-          <h3>বর্তমান সদস্য ও মোট জমা</h3>
-          <button onclick="loadSettingsData()" class="btn btn-sm btn-secondary">🔄 রিফ্রেশ</button>
-        </div>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>ক্রম</th>
-                <th>সদস্যের নাম</th>
-                <th>মোট জমা (টাকা)</th>
-              </tr>
-            </thead>
-            <tbody id="members-list-tbody"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- ফিক্সড খরচের তালিকা -->
-      <section class="card" style="margin-bottom: 0;">
-        <div class="section-header">
-          <h3>মাসিক ফিক্সড খরচের তালিকা</h3>
-          <span style="font-size: 0.9rem;">মোট: <strong class="text-orange" id="total-fixed-badge">৳ ০</strong></span>
-        </div>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>খরচের খাত</th>
-                <th>টাকা</th>
-              </tr>
-            </thead>
-            <tbody id="fixed-list-tbody"></tbody>
-          </table>
-        </div>
-      </section>
-
+    <div>
+      <h3>দায়িত্ব</h3>
+      <p><b>মিল ম্যানেজার:</b> বাজার ও মিল</p>
+      <p><b>জ্বালানী ম্যানেজার:</b> ফিক্সড খরচ, ফিক্সড খাবার, সিট ভাড়া</p>
     </div>
+  </div>
+  <div class="wrap foot-bt">
+    <span>&copy; ২০২৬ অরুণি ছাত্রাবাস (ARUNI CHATRABAS)</span>
+    <span id="sync">হিসাব Google Sheet থেকে সরাসরি আসে</span>
+  </div>
+</footer>
 
-  </main>
-
-  <footer class="main-footer">
-    <p>&copy; ২০২৬ অরুণি ছাত্রাবাস (ARUNI CHATRABAS), গোমস্তাপাড়া, রংপুর।</p>
-  </footer>
-
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/api.js"></script>
-  <script src="assets/js/settings.js"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/settings.js"></script>
 </body>
 </html>
