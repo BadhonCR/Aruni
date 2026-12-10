@@ -34,11 +34,9 @@ function apply(data) {
 
   const total = rows.reduce((s, r) => s + num(r[3]), 0);
   const days = new Set(rows.map(r => String(r[0]).slice(0, 10))).size;
-  const rice = rows.filter(r => /চাল/.test(r[2] || '')).reduce((s, r) => s + num(r[3]), 0);
   $('k-total').textContent = tk(total);
   $('k-days').textContent = bn(days) + ' দিন';
   $('k-avg').textContent = tk(days ? total / days : 0);
-  $('k-rice').textContent = tk(rice);
 
   renderTable();
   $('msg').hidden = true;
