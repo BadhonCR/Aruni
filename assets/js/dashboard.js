@@ -7,7 +7,7 @@ const CACHE = 'aruni_dash_v3';
 let DATA = null, TAB = 'meal', MONTH = '', SORT = { key: 'uid', dir: 1 };
 
 function compute() {
-  const d = DATA, v2 = d.version >= 2;
+  const d = DATA;
   // Members কলাম: [0:UID, 1:Name, 2:Phone, 3:Room, 4:Inst, 5:Addr, 6:FB, 7:Photo, 8:Status, 9:Join, 10:Leave]
   const all = (d.members || []).filter(m => m[1]).map(m => ({
     uid: String(m[0] || '').trim(),
@@ -36,54 +36,71 @@ function compute() {
   const sum = (rows, i) => rows.reduce((s, r) => s + num(r[i]), 0);
 
   // ===== মিল ম্যানেজার =====
-  // Bazaar: [0:Date, 1:UID, 2:Shopper, 3:Items, 4:Amount] | Meals: [0:Date, 1:UID, 2:Name, 3:Count] | Deposits: [0:Date, 1:UID, 2:Name, 3:Amount]
+  // Bazaar: [0:Date, 1:UID, 2:Shopper, 3:Items, 4:Amount]
+  // Meals: [0:Date, 1:UID, 2:Name, 3:Count]
+  // Deposits: [0:Date, 1:UID, 2:MemberName, 3:Amount]
   const bazaar = (d.bazaar || []).filter(r => inM(r[0]));
   const meals = (d.meals || []).filter(r => inM(r[0]));
   const mm = sumByKey(meals, 1, 2, 3);
 
   const rawDeposits = d.deposits || d.Deposits || [];
-  const hasDatedDeposits = rawDeposits.some(r => String(r[0] || '').trim() !== '');
-  const filteredDeposits = hasDatedDeposits ? rawDeposits.filter(r => inM(r[0])) : rawDeposits;
+  const filteredDeposits = rawDeposits.filter(r => inMOrNoDate(r[0]) && num(r[3]) > 0);
   const dep = sumByKey(filteredDeposits, 1, 2, 3);
 
-  const totalBazaar = sum(bazaar, 4), totalMeals = sum(meals, 3);
+  const totalBazaar = sum(bazaar, 4);
+  const totalMeals = sum(meals, 3);
   const rate = totalMeals > 0 ? totalBazaar / totalMeals : 0;
+
   const mealMem = all.filter(m => {
     const k = m.uid || m.name;
     return activeIn(m, MONTH) || mm[k] || dep[k];
   }).map(m => {
     const k = m.uid || m.name;
-    const mc = mm[k] || 0, dp = dep[k] || 0, cost = mc * rate;
+    const mc = mm[k] || 0;
+    const dp = dep[k] || 0;
+    const cost = mc * rate;
     return { ...m, dep: dp, meals: mc, cost, bal: Math.round(dp - cost) };
   });
+
   const totalDeposit = Object.values(dep).reduce((s, v) => s + v, 0);
 
   // ===== জ্বালানী ম্যানেজার =====
+  // Fixed: [0:Title, 1:Amount, 2:Date, 3:Type]
+  // FuelDeposits: [0:Date, 1:UID, 2:MemberName, 3:Amount, 4:Note]
   const fixedRows = (d.fixed || []).filter(r => inMOrNoDate(r[2]));
   const isFood = r => r[3] === 'food' || (!r[3] && /খাবার/.test(r[0]));
   const fx = { cost: fixedRows.filter(r => !isFood(r)), food: fixedRows.filter(isFood) };
   const fsum = { cost: sum(fx.cost, 1), food: sum(fx.food, 1) };
+
   const fuelMembers = all.filter(m => activeIn(m, MONTH));
-  const n = fuelMembers.length, per = t => (n ? t / n : 0);
+  const n = fuelMembers.length;
+  const per = t => (n ? t / n : 0);
+
   const rawFuelDeps = d.fuelDeposits || d.FuelDeposits || [];
-  const paidBy = sumByKey(rawFuelDeps.filter(r => inM(r[0])), 1, 2, 3);
+  const paidBy = sumByKey(rawFuelDeps.filter(r => inMOrNoDate(r[0]) && num(r[3]) > 0), 1, 2, 3);
 
   const fuelMem = fuelMembers.map(m => {
     const k = m.uid || m.name;
-    const fixed = per(fsum.cost) + per(fsum.food), seat = SEAT_RENT[m.room] || 0, due = fixed + seat, paid = paidBy[k] || 0;
+    const fixed = per(fsum.cost) + per(fsum.food);
+    const seat = SEAT_RENT[m.room] || 0;
+    const due = fixed + seat;
+    const paid = paidBy[k] || 0;
     return { ...m, fixed, seat, due, paid, rest: Math.round(due - paid) };
   });
+
   const collected = Object.values(paidBy).reduce((s, v) => s + v, 0);
   const rooms = {};
-  fuelMem.forEach(m => { if (m.room) (rooms[m.room] = rooms[m.room] || { n: 0, rate: m.seat }).n++; });
+  fuelMem.forEach(m => {
+    if (m.room) (rooms[m.room] = rooms[m.room] || { n: 0, rate: m.seat }).n++;
+  });
   const totalSeat = fuelMem.reduce((s, m) => s + m.seat, 0);
   const totalDues = fsum.cost + fsum.food + totalSeat;
-
-const normBazaar = bazaar.map(r => [r[0], r[2], r[3], r[4]]);
+  const normBazaar = bazaar.map(r => [r[0], r[2], r[3], r[4]]);
 
   return {
     bazaar: normBazaar.sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
-    mealMem, fuelMem, n, rate, totalBazaar, totalMeals, totalDeposit, cash: totalDeposit - totalBazaar,
+    mealMem, fuelMem, n, rate, totalBazaar, totalMeals, totalDeposit,
+    cash: totalDeposit - totalBazaar,
     fx, fsum, per, rooms, totalSeat, totalDues, collected,
     owed: fuelMem.reduce((s, m) => s + Math.max(0, m.rest), 0),
     fuelCash: collected - fsum.cost - fsum.food
@@ -145,8 +162,8 @@ function sortRows(arr) {
 function renderTable(c) {
   const q = $('q').value.trim().toLowerCase(), meal = TAB === 'meal';
   $('led-note').textContent = meal
-    ? 'মিল ম্যানেজারের হিসাব: কলামের নামে ক্লিক করে ছোট-বড় বা বর্ণক্রমে সাজান।'
-    : 'জ্বালানী ম্যানেজারের হিসাব: কলামের নামে ক্লিক করে ছোট-বড় বা বর্ণক্রমে সাজান।';
+    ? 'মিল ম্যানেজারের হিসাব (Deposits ও Meals শিট অনুযায়ী): কলামের নামে ক্লিক করে সাজান।'
+    : 'জ্বালানী ম্যানেজারের হিসাব (FuelDeposits, Fixed ও সিট ভাড়া অনুযায়ী): কলামের নামে ক্লিক করে সাজান।';
 
   const cols = meal
     ? [['name', 'সদস্য'], ['dep', 'জমা'], ['meals', 'মিল'], ['cost', 'মিল খরচ'], ['bal', 'ব্যালেন্স']]
