@@ -55,10 +55,10 @@
     <section class="panel meal" aria-labelledby="t-meal">
       <header class="ph">
         <h2 id="t-meal">মিল ম্যানেজার</h2>
-        <p>বাজার ও মিলের হিসাব (জমা: Deposits শিট)</p>
+        <p>বাজার ও মিলের হিসাব (জমা: MealDeposits শিট)</p>
       </header>
       <div class="mini-grid three">
-        <div class="mini"><span>মোট জমা</span><b id="deposit">—</b><em>Deposits থেকে</em></div>
+        <div class="mini"><span>মোট জমা</span><b id="deposit">—</b><em>MealDeposits থেকে</em></div>
         <div class="mini"><span>বাজার খরচ</span><b id="bazaar">—</b><em>Bazaar থেকে</em></div>
         <div class="mini"><span>হাতে ক্যাশ</span><b id="m-cash">—</b><em>জমা − বাজার খরচ</em></div>
       </div>
@@ -67,7 +67,7 @@
     <section class="panel fuel" aria-labelledby="t-fuel">
       <header class="ph">
         <h2 id="t-fuel">জ্বালানী ম্যানেজার</h2>
-        <p>ফিক্সড খরচ, ফিক্সড খাবার ও সিট ভাড়া (জমা: FuelDeposits শিট)</p>
+        <p>খরচ (FuelExpense শিট), ফিক্সড খাবার ও সিট ভাড়া (জমা: FuelDeposits শিট)</p>
       </header>
       <div class="mini-grid three">
         <div class="mini"><span>ফিক্সড খরচ</span><b id="f-cost">—</b><em id="f-cost-h"></em></div>
@@ -80,7 +80,7 @@
         <div><span>আদায় হয়েছে</span><b id="f-paid">—</b></div>
         <div><span>পাওনা (বকেয়া)</span><b id="f-owed" class="neg">—</b></div>
         <div><span>হাতে ক্যাশ</span><b id="f-cash">—</b></div>
-        <p>আদায় আসে FuelDeposits শিট থেকে। ক্যাশ = আদায় − (ফিক্সড খরচ + ফিক্সড খাবার)।</p>
+        <p>আদায় আসে FuelDeposits শিট থেকে। প্রতিটি খরচ তার ApplicableMembers-এর মধ্যে ভাগ হয়। ক্যাশ = আদায় − মোট খরচ।</p>
       </div>
     </section>
   </div>
@@ -139,6 +139,7 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/rates.js"></script>
 <script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
 <script src="assets/js/dashboard.js"></script>
 <script src="assets/js/report.js"></script>
 </body>
