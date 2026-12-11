@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const num = v => parseFloat(v) || 0;
 const bn = n => Number(n || 0).toLocaleString('bn-BD', { maximumFractionDigits: 1 });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CACHE = 'aruni_dash_v3';
+const CACHE = 'aruni_dash_v4';
 const DEFAULT_MEALS = 4;
 let members = [], meals = [], built = '', MONTH = '', ALL = null, MSORT = { key: 'uid', dir: 1 };
 
@@ -99,19 +99,9 @@ function apply(data) {
   $('month').innerHTML = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
   $('month').value = MONTH;
 
-  // Members: [0:UID, 1:Name, 2:Deposit, 3:Phone, 4:Room, ...]
-  members = (data.members || []).filter(m => m[1]).map(m => ({
-    uid: String(m[0] || '').trim(),
-    name: String(m[1] || '').trim(),
-    room: num(m[4]) || null
-  }));
-  // Meals: [0:Date, 1:UID, 2:MemberName, 3:MealCount]
-  meals = (data.meals || []).filter(r => r[0] && (r[1] || r[2])).map(r => ({
-    d: ymd(r[0]),
-    uid: String(r[1] || '').trim(),
-    n: String(r[2] || '').trim(),
-    c: Math.floor(num(r[3]))
-  }));
+  // data = normalizeData() এর ফল (data.js)। Meals শিটে UID ফাঁকা থাকলে নাম মিলিয়ে UID বসানো আছে।
+  members = data.members.map(m => ({ uid: m.uid, name: m.name, room: m.room }));
+  meals = data.meals.map(r => ({ d: r.date, uid: r.uid, n: r.name, c: Math.floor(r.count) }));
 
   const vm = meals.filter(r => r.d.slice(0, 7) === MONTH);
   const total = vm.reduce((s, r) => s + r.c, 0);
@@ -150,11 +140,12 @@ function renderHistory() {
 async function load() {
   const msg = $('msg');
   const cached = localStorage.getItem(CACHE);
-  if (cached && !meals.length) { try { apply(JSON.parse(cached).data); } catch (e) { } }
+  if (cached && !meals.length) { try { apply(normalizeData(JSON.parse(cached).data)); } catch (e) { } }
   if (!meals.length) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ মিলের হিসাব লোড হচ্ছে…'; }
   try {
-    const data = await (await fetch(CONFIG.SCRIPT_URL)).json();
-    try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { }
+    const raw = await (await fetch(CONFIG.SCRIPT_URL)).json();
+    const data = normalizeData(raw);
+    try { localStorage.setItem(CACHE, JSON.stringify({ data: raw, time: Date.now() })); } catch (e) { }
     apply(data);
     $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
   } catch (err) {
