@@ -120,6 +120,8 @@ function render() {
   renderFuelDep();
   renderFuelExp();
   renderDiag();
+  applyFilter();
+  markEditing();
 }
 
 function renderManagers() {
@@ -149,6 +151,8 @@ function renderKpis() {
   $('k-bazaar').textContent = tk(bz);
   $('k-fuel').textContent = tk(fuel);
   $('k-exp').textContent = tk(exp);
+  const setBal = (id, v) => { const e = $(id); e.textContent = (v < 0 ? '− ' : '') + tk(Math.abs(v)); e.className = v < 0 ? 'neg' : ''; };
+  setBal('k-mbal', dep - bz); setBal('k-fbal', fuel - exp);
 }
 
 function renderRecent() {
@@ -264,6 +268,7 @@ function renderDiag() {
   const warn = [];
   const names = { mealDeposits: 'MealDeposits', fuelDeposits: 'FuelDeposits', fuelExpense: 'FuelExpense', bazaar: 'Bazaar', meals: 'Meals', members: 'Members' };
   (state.data.missing || []).forEach(k => warn.push(`সার্ভার থেকে <b>${names[k] || k}</b> ডেটা আসছে না।`));
+  if (!/^v3/.test(state.data.codeVersion || '')) warn.push('⚠ Google Apps Script পুরনো সংস্করণে চলছে, তাই সংশোধন/মুছে ফেলা কাজ নাও করতে পারে। নতুন Code.js পেস্ট করে <b>Deploy → Manage deployments → Edit → New version</b> দিন।');
   $('diag').hidden = !warn.length;
   $('diag').innerHTML = warn.join('<br>');
 }
@@ -289,8 +294,8 @@ async function save(btn, payload, okText, after, check, expected) {
     return toast('সেভ হয়নি' + (result && result.message ? ': ' + result.message : ''));
 
   // সার্ভার নতুন কোডে চলছে কিনা যাচাই
-  if (result.codeVersion && result.codeVersion !== 'v2-edit-delete') {
-    toast('⚠ Code.gs পুরনো সংস্করণ চলছে — নতুন কোড Redeploy করুন।');
+  if (result.codeVersion && !/^v3/.test(result.codeVersion)) {
+    toast('⚠ Apps Script পুরনো সংস্করণে চলছে — নতুন Code.js Deploy করুন।');
   }
 
   after && after();
@@ -320,15 +325,8 @@ function openEdit(sheet, idx) {
   if (!r) return;
 
   // _match-এ রেকর্ড শনাক্ত করার সব তথ্য দিই
-  const match = {
-    date: fmtDay(r.date),
-    amount: r.amount,
-    uid: r.uid || '',
-    name: r.name || '',
-    shopper: r.shopper || '',
-    title: r.title || ''
-  };
-  state.edit = { sheet, original: { ...r }, _match: match };
+  const match = matchOf(r);
+  state.edit = { sheet, idx, original: { ...r }, _match: match };
 
   if (sheet === 'mealDeposits') {
     showManager('meal'); showSub('meal', 'dep');
@@ -341,7 +339,7 @@ function openEdit(sheet, idx) {
     $('meal-dep-submit').innerHTML = '<svg class="ico"><use href="#i-edit"/></svg> সংশোধন সেভ করুন';
   } else if (sheet === 'bazaar') {
     showManager('meal'); showSub('meal', 'bz');
-    $('meal-bz-shopper').value = r.uid || '';
+    $('meal-bz-shopper').value = r.uid || (state.data.members.find(m => m.name === r.shopper) || {}).uid || '';
     $('meal-bz-items').value = r.items || 'সর্বমোট';
     $('meal-bz-amount').value = r.amount;
     $('meal-bz-date').value = fmtDay(r.date);
@@ -379,6 +377,7 @@ function openEdit(sheet, idx) {
     $('fuel-exp-submit').innerHTML = '<svg class="ico"><use href="#i-edit"/></svg> সংশোধন সেভ করুন';
   }
 
+  markEditing();
   document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -405,6 +404,7 @@ function cancelEdit() {
   $('fuel-exp-form').reset(); $('fuel-exp-date').value = todayStr();
   $('fuel-exp-all').checked = true;
   renderExpPicker();
+  markEditing();
 }
 
 // =========================================================
@@ -416,16 +416,9 @@ async function deleteRecord(sheet, idx) {
   if (!r) return;
 
   const nameMap = { mealDeposits: 'মিল জমা', bazaar: 'বাজার', fuelDeposits: 'জ্বালানী জমা', fuelExpense: 'জ্বালানী খরচ' };
-  if (!confirm(`আপনি কি নিশ্চিত — "${nameMap[sheet]}" রেকর্ডটি (${r.name || r.shopper || r.title} · ${tk(r.amount)} · ${fmtDay(r.date)}) মুছে ফেলতে চান?`)) return;
+  if (!(await askConfirm(`আপনি কি নিশ্চিত — "${nameMap[sheet]}" রেকর্ডটি (${r.name || r.shopper || r.title} · ${tk(r.amount)} · ${fmtDay(r.date)}) মুছে ফেলতে চান?`))) return;
 
-  const match = {
-    date: fmtDay(r.date),
-    amount: r.amount,
-    uid: r.uid || '',
-    name: r.name || '',
-    shopper: r.shopper || '',
-    title: r.title || ''
-  };
+  const match = matchOf(r);
 
   const payload = {
     sheet,
@@ -646,6 +639,34 @@ $('fuel-exp-all').addEventListener('change', renderExpPicker);
 
 ['cancel-edit-dep', 'cancel-edit-bz', 'cancel-edit-fueldep', 'cancel-edit-fuelexp'].forEach(id =>
   $(id).addEventListener('click', cancelEdit));
+
+// ---------- সহায়ক: রেকর্ড শনাক্তকরণ (শিটের কাঁচা মান দিয়ে, যাতে সার্ভারে হুবহু মিলে) ----------
+function matchOf(r) {
+  const w = r._r || {}, g = k => String(w[k] ?? '');
+  return { date: fmtDay(r.date), amount: Number(w.Amount) || r.amount, uid: g('UID'), name: g('MemberName'), shopper: g('Shopper'), title: g('Title') };
+}
+// ---------- মুছে ফেলার নিশ্চিতকরণ ডায়ালগ ----------
+function askConfirm(text) {
+  const d = $('dlg');
+  if (!d || !d.showModal) return Promise.resolve(confirm(text));
+  $('dlg-txt').textContent = text; d.returnValue = '';
+  return new Promise(res => { d.onclose = () => res(d.returnValue === 'ok'); d.showModal(); });
+}
+// ---------- সার্চ ----------
+function applyFilter() {
+  const q = ($('q').value || '').trim().toLowerCase();
+  document.querySelectorAll('.lst li:not(.empty)').forEach(li => { li.hidden = !!q && !li.textContent.toLowerCase().includes(q); });
+}
+$('q').addEventListener('input', applyFilter);
+// ---------- সংশোধনাধীন সারি হাইলাইট ----------
+function markEditing() {
+  document.querySelectorAll('.lst li.editing').forEach(li => li.classList.remove('editing'));
+  const e = state.edit; if (!e) return;
+  const b = document.querySelector(`.rec-btn[data-act="edit"][data-sheet="${e.sheet}"][data-idx="${e.idx}"]`);
+  if (b) b.closest('li').classList.add('editing');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.edit) cancelEdit(); });
+$('notice-login').addEventListener('click', () => $('admin-toggle-btn').click());
 
 // অ্যাডমিন বাটন — লগইন হলে এডিট/ডিলিট বাটন দেখাবে
 function syncAdmin() {
