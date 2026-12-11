@@ -3,7 +3,7 @@ const num = v => parseFloat(v) || 0;
 const bn = (n, d = 0) => Number(n || 0).toLocaleString('bn-BD', { minimumFractionDigits: d, maximumFractionDigits: d });
 const tk = n => '৳ ' + bn(n);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CACHE = 'aruni_dash_v3';
+const CACHE = 'aruni_dash_v4';
 let rows = [], members = [], MONTH = '', ALL = null;
 
 function today() {
@@ -27,9 +27,9 @@ function apply(data) {
   $('month').innerHTML = months.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
   $('month').value = MONTH;
 
-  // Members: [0:UID, 1:Name] | Bazaar: [0:Date, 1:UID, 2:Shopper, 3:Items, 4:Amount]
-  members = (data.members || []).filter(m => m[1]).map(m => ({ uid: String(m[0] || '').trim(), name: String(m[1] || '').trim() }));
-  rows = (data.bazaar || []).filter(r => (r[0] || r[4]) && ymOf(r[0]) === MONTH);
+  // data = normalizeData() এর ফল (data.js): members {uid,name}, bazaar {date,uid,shopper,items,amount}
+  members = data.members;
+  rows = data.bazaar.filter(r => (r.date || r.amount) && ymOf(r.date) === MONTH);
 
   const cur = $('bazaar-shopper').value, flt = $('filter-shopper').value;
   $('bazaar-shopper').innerHTML = '<option value="">বাজারকারী নির্বাচন করুন</option>' +
@@ -40,8 +40,8 @@ function apply(data) {
   $('bazaar-shopper').value = cur;
   $('filter-shopper').value = members.some(m => (m.uid || m.name) === flt) ? flt : 'ALL';
 
-  const total = rows.reduce((s, r) => s + num(r[4]), 0);
-  const days = new Set(rows.map(r => r[0])).size;
+  const total = rows.reduce((s, r) => s + r.amount, 0);
+  const days = new Set(rows.map(r => r.date)).size;
   $('k-total').textContent = tk(total);
   $('k-days').textContent = bn(days) + ' দিন';
   $('k-avg').textContent = tk(days ? total / days : 0);
@@ -53,25 +53,26 @@ function apply(data) {
 function renderTable() {
   const f = $('filter-shopper').value;
   const list = rows
-    .filter(r => f === 'ALL' || (String(r[1] || '').trim() || String(r[2] || '').trim()) === f)
-    .sort((a, b) => new Date(b[0]) - new Date(a[0]));
-  $('filtered-total').textContent = tk(list.reduce((s, r) => s + num(r[4]), 0));
+    .filter(r => f === 'ALL' || (r.uid || r.shopper) === f)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  $('filtered-total').textContent = tk(list.reduce((s, r) => s + r.amount, 0));
   $('bazaar-tbody').innerHTML = list.length
     ? list.map(r => `<tr>
-        <td class="who" data-label="বাজারকারী"><b>${r[1] ? `<span class="uid-tag">${esc(r[1])}</span>` : ''}${esc(r[2] || '-')}</b><small>${fmtDate(r[0])}</small></td>
-        <td data-label="পণ্য">${esc(r[3] || '-')}</td>
-        <td data-label="খরচ" class="r amt">${tk(num(r[4]))}</td></tr>`).join('')
+        <td class="who" data-label="বাজারকারী"><b>${r.uid ? `<span class="uid-tag">${esc(r.uid)}</span>` : ''}${esc(r.shopper || '-')}</b><small>${fmtDate(r.date)}</small></td>
+        <td data-label="পণ্য">${esc(r.items || '-')}</td>
+        <td data-label="খরচ" class="r amt">${tk(r.amount)}</td></tr>`).join('')
     : '<tr><td class="empty" colspan="3">কোনো বাজারের তথ্য পাওয়া যায়নি।</td></tr>';
 }
 
 async function loadBazaarData() {
   const msg = $('msg');
   const cached = localStorage.getItem(CACHE);
-  if (cached && !ALL) { try { apply(JSON.parse(cached).data); } catch (e) { } }
+  if (cached && !ALL) { try { apply(normalizeData(JSON.parse(cached).data)); } catch (e) { } }
   if (!ALL) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ বাজারের তালিকা লোড হচ্ছে…'; }
   try {
-    const data = await (await fetch(CONFIG.SCRIPT_URL)).json();
-    try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { }
+    const raw = await (await fetch(CONFIG.SCRIPT_URL)).json();
+    const data = normalizeData(raw);
+    try { localStorage.setItem(CACHE, JSON.stringify({ data: raw, time: Date.now() })); } catch (e) { }
     apply(data);
     $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
   } catch (err) {
