@@ -1,0 +1,99 @@
+// ডেটা স্তর: Apps Script থেকে আসা কাঁচা JSON → সব পেজের জন্য একই ধরনের অবজেক্ট।
+// শিটের কলাম নম্বর নয়, কলামের নাম (Date, UID, Amount…) ধরে পড়া হয়, তাই কলামের ক্রম বদলালে পেজ ভাঙবে না।
+// কাঁচা ডেটা: { members, mealDeposits, bazaar, meals, fuelDeposits, fuelExpense } (প্রতিটি সারি { কলামের নাম: মান })
+// শিট ↔ কী: Members, MealDeposits, Bazaar, Meals, FuelDeposits, FuelExpense
+
+const NFC = s => String(s ?? '').normalize('NFC').trim();
+const pad0 = n => String(n).padStart(2, '0');
+
+// যেকোনো তারিখ (yyyy-MM-dd বা ISO) → 'yyyy-MM-dd', না বুঝলে ''
+function toYmd(v) {
+  if (v === null || v === undefined || v === '') return '';
+  const s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  return isNaN(d) ? '' : d.getFullYear() + '-' + pad0(d.getMonth() + 1) + '-' + pad0(d.getDate());
+}
+
+// কলামের নাম ধরে মান আনে (বড়/ছোট হাত ও বাড়তি ফাঁকা উপেক্ষা করে)
+function fld(r, key) {
+  if (key in r) return r[key];
+  const lk = key.toLowerCase();
+  for (const k in r) if (k.trim().toLowerCase() === lk) return r[k];
+  return '';
+}
+
+const SHEET_KEYS = ['members', 'mealDeposits', 'bazaar', 'meals', 'fuelDeposits', 'fuelExpense'];
+
+function normalizeData(raw) {
+  if (!raw || typeof raw !== 'object') throw new Error('সার্ভার থেকে ডেটা আসেনি');
+  const rows = k => (Array.isArray(raw[k]) ? raw[k] : []);
+  const missing = SHEET_KEYS.filter(k => !Array.isArray(raw[k]));
+  if (SHEET_KEYS.some(k => rows(k).some(r => Array.isArray(r))))
+    throw new Error('Apps Script পুরনো ফরম্যাটে ডেটা পাঠাচ্ছে। নতুন Code.gs ডিপ্লয় করুন।');
+  const n = v => parseFloat(v) || 0;
+
+  const members = rows('members').filter(r => NFC(fld(r, 'Name'))).map(r => ({
+    uid: NFC(fld(r, 'UID')),
+    name: NFC(fld(r, 'Name')),
+    phone: NFC(fld(r, 'Phone')),
+    room: n(fld(r, 'Room')) || null,
+    inst: NFC(fld(r, 'Institution')),
+    address: NFC(fld(r, 'Address')),
+    fb: NFC(fld(r, 'Facebook')),
+    photo: NFC(fld(r, 'Photo')),
+    status: /^left$/i.test(NFC(fld(r, 'Status'))) ? 'Left' : 'Active',
+    join: toYmd(fld(r, 'JoinDate')),
+    leave: toYmd(fld(r, 'LeaveDate'))
+  }));
+
+  // UID ফাঁকা থাকলে নাম মিলিয়ে UID বসানো (Bazaar ও Meals শিটে UID খালি থাকলেও হিসাব মিলবে)
+  const byName = {};
+  members.forEach(m => { if (m.uid) byName[NFC(m.name)] = m.uid; });
+  const nameOfUid = Object.fromEntries(members.map(m => [m.uid, m.name]));
+  const who = (r, nameKey) => {
+    const name = NFC(fld(r, nameKey));
+    const uid = NFC(fld(r, 'UID')) || byName[name] || '';
+    return { uid, name: name || nameOfUid[uid] || '' };
+  };
+
+  const mealDeposits = rows('mealDeposits').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), amount: n(fld(r, 'Amount')) }))
+    .filter(r => r.amount && (r.uid || r.name));
+
+  const bazaar = rows('bazaar').map(r => {
+    const w = who(r, 'Shopper');
+    return { date: toYmd(fld(r, 'Date')), uid: w.uid, shopper: w.name, items: NFC(fld(r, 'Items')), amount: n(fld(r, 'Amount')) };
+  }).filter(r => r.date || r.amount);
+
+  const meals = rows('meals').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), count: n(fld(r, 'MealCount')) }))
+    .filter(r => r.date && (r.uid || r.name));
+
+  const fuelDeposits = rows('fuelDeposits').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), amount: n(fld(r, 'Amount')), note: NFC(fld(r, 'Note')) }))
+    .filter(r => r.amount && (r.uid || r.name));
+
+  // ApplicableMembers: কমা/স্পেস/সেমিকোলন/নতুন লাইন দিয়ে আলাদা করা UID তালিকা। ফাঁকা মানে ওই মাসের সব সক্রিয় সদস্য।
+  const fuelExpense = rows('fuelExpense').map(r => ({
+    date: toYmd(fld(r, 'Date')),
+    title: NFC(fld(r, 'Title')),
+    amount: n(fld(r, 'Amount')),
+    applicable: [...new Set(String(fld(r, 'ApplicableMembers') ?? '').split(/[\s,;|]+/).map(NFC).filter(Boolean))]
+  })).filter(r => r.title || r.amount);
+
+  return { members, mealDeposits, bazaar, meals, fuelDeposits, fuelExpense, missing };
+}
+
+// একটি খরচ কাদের মধ্যে ভাগ হবে (UID তালিকা)।
+// ApplicableMembers-এ চেনা UID থাকলে শুধু তারাই; ফাঁকা বা কোনো UID না মিললে ওই মাসের সব সক্রিয় সদস্য।
+function expenseWho(r, members, M) {
+  const byLc = Object.fromEntries(members.filter(m => m.uid).map(m => [m.uid.toLowerCase(), m.uid]));
+  const listed = [...new Set(r.applicable.map(u => byLc[u.toLowerCase()]).filter(Boolean))];
+  if (r.applicable.length && listed.length < r.applicable.length)
+    console.warn('অচেনা UID আছে (ApplicableMembers):', r.title, r.applicable.filter(u => !byLc[u.toLowerCase()]));
+  return listed.length ? listed : members.filter(m => m.uid && activeIn(m, M)).map(m => m.uid);
+}
+
+// 'yyyy-MM-dd' → '৪ ডিসেম্বর'
+function shortDate(s) {
+  const d = new Date(String(s).slice(0, 10) + 'T00:00:00');
+  return isNaN(d) ? String(s || '') : d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' });
+}
