@@ -1,0 +1,122 @@
+/* ========== ব্যবস্থাপনা পেজ ========== */
+
+/* ম্যানেজার ট্যাব (বড় বাটন) */
+.mgr-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0;
+}
+.mgr-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  border-radius: var(--r);
+  text-align: left;
+  cursor: pointer;
+  transition: all .2s ease;
+  color: var(--tx);
+  font-family: inherit;
+}
+.mgr-tabs button:hover { border-color: var(--brand); transform: translateY(-1px); }
+.mgr-tabs button[aria-selected="true"] {
+  border-color: var(--brand);
+  background: var(--meal-bg);
+  box-shadow: 0 6px 16px rgba(11,107,90,.15);
+}
+.mgr-tabs button[aria-selected="true"][data-mgr="fuel"] {
+  border-color: var(--dawn);
+  background: var(--fuel-bg);
+  box-shadow: 0 6px 16px rgba(242,163,58,.2);
+}
+.mgr-ico { font-size: 1.8rem; line-height: 1; }
+.mgr-tabs b { font-size: 1.05rem; display: block; line-height: 1.3; }
+.mgr-tabs small { font-size: .78rem; color: var(--mut); display: block; margin-top: 2px; }
+
+/* সর্বশেষ কার্যক্রম */
+.recent-panel { margin-bottom: 18px; border-top-color: var(--ink); }
+.recent-list { list-style: none; }
+.recent-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.recent-list li:last-child { border-bottom: 0; }
+.recent-list .rec-main { flex: 1; min-width: 0; }
+.recent-list .rec-title { font-weight: 600; font-size: .95rem; display: block; }
+.recent-list .rec-title small { font-weight: 500; color: var(--mut); margin-left: 4px; }
+.recent-list .rec-meta { font-size: .78rem; color: var(--mut); display: block; line-height: 1.4; margin-top: 1px; }
+.recent-list .rec-amt { font-weight: 700; white-space: nowrap; font-size: .95rem; }
+.recent-list .rec-amt.dep { color: var(--pos); }
+.recent-list .rec-amt.exp { color: var(--fuel); }
+.recent-list .empty { justify-content: center; color: var(--mut); }
+
+/* এডিট ব্যানার */
+.edit-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--fuel-bg);
+  border-left: 4px solid var(--dawn);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: .9rem;
+}
+.edit-banner .ico { width: 18px; height: 18px; color: var(--fuel); flex-shrink: 0; }
+.edit-banner b { color: var(--ink); }
+.edit-banner .btn { margin-left: auto; }
+
+/* তালিকার রেকর্ড অ্যাকশন (edit/delete) */
+.rec-actions {
+  display: none;            /* শুধু অ্যাডমিন দেখবে */
+  gap: 4px;
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+body.is-admin .rec-actions { display: inline-flex; }
+
+.rec-btn {
+  width: 32px; height: 32px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--mut);
+  transition: all .15s;
+  padding: 0;
+}
+.rec-btn:hover { background: #f4f8f7; color: var(--ink); border-color: var(--brand); }
+.rec-btn.del:hover { color: var(--neg); border-color: #f0b4ac; background: #fdf2f0; }
+.rec-btn .ico { width: 15px; height: 15px; }
+.rec-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* btn-এ আইকন */
+.btn { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+.btn .ico { width: 18px; height: 18px; }
+.btn.sm { min-height: 34px; padding: 4px 12px; font-size: .8rem; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+
+.ic-inline { display: inline-block; vertical-align: middle; width: 18px; height: 18px; margin-right: 6px; }
+
+/* তালিকার who/cnt-এ সামঞ্জস্য */
+.lst li .rec-actions { order: 3; }
+.lst li .cnt { white-space: nowrap; }
+
+/* মোবাইল */
+@media (max-width: 760px) {
+  .mgr-tabs { grid-template-columns: 1fr; }
+  .mgr-tabs button { padding: 14px 16px; }
+  .mgr-ico { font-size: 1.5rem; }
+  .recent-list li { padding: 10px 2px; }
+  .recent-list .rec-amt { font-size: .9rem; }
+  .rec-btn { width: 36px; height: 36px; }
+}
