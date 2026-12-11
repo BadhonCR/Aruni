@@ -3,7 +3,7 @@ const num = v => parseFloat(v) || 0;
 const bn = n => Number(n || 0).toLocaleString('bn-BD', { maximumFractionDigits: 0 });
 const tk = n => '৳ ' + bn(n);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CACHE = 'aruni_dash_v3';
+const CACHE = 'aruni_dash_v4';
 let members = [], FILTER = 'active', editing = null, photoData = '';
 
 const first = n => { try { return [...new Intl.Segmenter('bn', { granularity: 'grapheme' }).segment(n)][0].segment; } catch (e) { return Array.from(n)[0] || '?'; } };
@@ -21,21 +21,11 @@ const photoOk = u => /^https:\/\/(drive|lh3)\.google(usercontent)?\.com\//.test(
 $('prof-room').innerHTML += Object.keys(SEAT_RENT).map(r => `<option value="${r}">রুম ${bn(r)} (ভাড়া ${tk(SEAT_RENT[r])})</option>`).join('');
 
 function apply(data) {
-  // Members: [0:UID, 1:Name, 2:Deposit, 3:Phone, 4:Room, 5:Inst, 6:Addr, 7:FB, 8:Photo, 9:Status, 10:Join, 11:Leave]
-  members = (data.members || []).filter(m => m[1]).map(m => ({
-    uid: String(m[0] || '').trim(),
-    name: String(m[1] || '').trim(),
-    dep: num(m[2]),
-    phone: m[3] ? String(m[3]).trim() : '',
-    room: num(m[4]) || null,
-    inst: m[5] || '',
-    address: m[6] || '',
-    fb: m[7] ? String(m[7]).trim() : '',
-    photo: m[8] || '',
-    status: m[9] === 'Left' ? 'Left' : 'Active',
-    join: m[10] || '',
-    leave: m[11] || ''
-  }));
+  // data = normalizeData() এর ফল (data.js)। Members শিটে এখন জমার কলাম নেই:
+  // "এ পর্যন্ত মোট জমা" হিসাব হয় MealDeposits শিটের সব তারিখের যোগফল থেকে।
+  const depBy = {};
+  data.mealDeposits.forEach(r => { const k = r.uid || r.name; depBy[k] = (depBy[k] || 0) + r.amount; });
+  members = data.members.map(m => ({ ...m, dep: depBy[m.uid || m.name] || 0 }));
   const act = members.filter(m => m.status !== 'Left');
   $('k-count').textContent = bn(act.length) + ' জন';
   $('k-left').textContent = bn(members.length - act.length) + ' জন';
@@ -78,11 +68,12 @@ function render() {
 async function load() {
   const msg = $('msg');
   const cached = localStorage.getItem(CACHE);
-  if (cached && !members.length) { try { apply(JSON.parse(cached).data); } catch (e) { } }
+  if (cached && !members.length) { try { apply(normalizeData(JSON.parse(cached).data)); } catch (e) { } }
   if (!members.length) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ সদস্যদের তথ্য লোড হচ্ছে…'; }
   try {
-    const data = await (await fetch(CONFIG.SCRIPT_URL)).json();
-    try { localStorage.setItem(CACHE, JSON.stringify({ data, time: Date.now() })); } catch (e) { }
+    const raw = await (await fetch(CONFIG.SCRIPT_URL)).json();
+    const data = normalizeData(raw);
+    try { localStorage.setItem(CACHE, JSON.stringify({ data: raw, time: Date.now() })); } catch (e) { }
     apply(data);
     $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
   } catch (err) {
