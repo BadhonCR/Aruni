@@ -59,9 +59,9 @@
     table('জ্বালানী ম্যানেজার: সদস্যভিত্তিক হিসাব', ['সদস্য', 'ফিক্সড', 'সিট ভাড়া', 'মোট দেয়', 'জমা', 'বকেয়া'], [26, 14, 14, 14, 14, 18], 1, fuelRows,
       `<tr class="tot"><td>মোট</td><td class="r">${tk(c.fuelMem.reduce((s, m) => s + m.fixed, 0))}</td><td class="r">${tk(c.totalSeat)}</td><td class="r">${tk(c.totalDues)}</td><td class="r">${tk(c.collected)}</td><td class="r">${tk(c.owed)} বাকি</td></tr>`);
 
-    const fx = [...c.fx.cost.map(r => [...r, 'ফিক্সড খরচ']), ...c.fx.food.map(r => [...r, 'ফিক্সড খাবার'])];
-    table('জ্বালানী ম্যানেজার: ফিক্সড খরচ ও খাবার', ['খাত', 'ধরন', 'তারিখ', 'টাকা'], [40, 22, 16, 22], 3,
-      fx.map(r => `<tr><td>${esc(r[0])}</td><td>${r[4]}</td><td>${r[2] ? dn(r[2]) : ''}</td><td class="r">${tk(num(r[1]))}</td></tr>`),
+    const fx = [...c.fx.cost.map(r => ({ ...r, kind: 'ফিক্সড খরচ' })), ...c.fx.food.map(r => ({ ...r, kind: 'ফিক্সড খাবার' }))];
+    table('জ্বালানী ম্যানেজার: ফিক্সড খরচ ও খাবার', ['খাত', 'ধরন ও ভাগ', 'তারিখ', 'টাকা'], [34, 32, 14, 20], 3,
+      fx.map(r => `<tr><td>${esc(r.title)}</td><td>${r.kind} · ${bn(r.who.length)} জনে</td><td>${r.date ? dn(r.date) : ''}</td><td class="r">${tk(r.amount)}</td></tr>`),
       `<tr class="tot"><td colspan="3">মোট</td><td class="r">${tk(c.fsum.cost + c.fsum.food)}</td></tr>`);
 
     const rk = Object.keys(c.rooms).sort((a, b) => a - b);
