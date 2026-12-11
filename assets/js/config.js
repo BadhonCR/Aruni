@@ -1,5 +1,5 @@
 const CONFIG = {
-  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzsHt1sLpPOQTE-bAyRtQFsZFDiznNmxFGteF9k5Gj3S1tm9BrMZPYCEk-CrsGnnBbQ/exec",
+  SCRIPT_URL: "https://script.google.com/macros/s/AKfycbxtBSK1I0F-rMQg_5GoMaPPkP-7NtjB0zdaw4kfGBF9Sjj0DJYl-8EUmwIlXNs7Bjlw/exec",
   ADMIN_PIN: "1234", // আপনার পছন্দমতো পিন পরিবর্তন করতে পারেন
   MESS_NAME: "অরুণি ছাত্রাবাস (ARUNI CHATRABAS)",
   LOCATION: "গোমস্তাপাড়া, রংপুর"
