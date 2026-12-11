@@ -3,105 +3,73 @@ const num = v => parseFloat(v) || 0;
 const bn = (n, d = 0) => Number(n || 0).toLocaleString('bn-BD', { minimumFractionDigits: d, maximumFractionDigits: d });
 const tk = (n, d = 0) => (n < 0 ? '−৳ ' + bn(-n, d) : '৳ ' + bn(n, d));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CACHE = 'aruni_dash_v3';
+const CACHE = 'aruni_dash_v4';
 let DATA = null, TAB = 'meal', MONTH = '', SORT = { key: 'uid', dir: 1 };
 
 function compute() {
-  const d = DATA;
-  // Members কলাম: [0:UID, 1:Name, 2:Phone, 3:Room, 4:Inst, 5:Addr, 6:FB, 7:Photo, 8:Status, 9:Join, 10:Leave]
-  const all = (d.members || []).filter(m => m[1]).map(m => ({
-    uid: String(m[0] || '').trim(),
-    name: String(m[1]).trim(),
-    phone: m[2] ? String(m[2]).trim() : '',
-    room: num(m[3]) || null,
-    inst: m[4] || '',
-    address: m[5] || '',
-    fb: m[6] ? String(m[6]).trim() : '',
-    photo: m[7] || '',
-    status: m[8] || 'Active',
-    join: m[9] || '',
-    leave: m[10] || ''
-  }));
-
-  const nameToUid = Object.fromEntries(all.map(m => [m.name, m.uid]));
-  const keyOf = (uid, name) => String(uid || '').trim() || nameToUid[String(name || '').trim()] || String(name || '').trim();
-
+  const d = DATA, all = d.members;
   const inM = s => ymOf(s) === MONTH;
-  const inMOrNoDate = s => !String(s || '').trim() || ymOf(s) === MONTH;
-  const sumByKey = (rows, ui, ni, vi) => rows.reduce((o, r) => {
-    const k = keyOf(r[ui], r[ni]);
-    o[k] = (o[k] || 0) + num(r[vi]);
-    return o;
-  }, {});
-  const sum = (rows, i) => rows.reduce((s, r) => s + num(r[i]), 0);
+  const key = r => r.uid || r.name;
+  const sumBy = (rows, f) => rows.reduce((o, r) => { o[key(r)] = (o[key(r)] || 0) + f(r); return o; }, {});
+  const sum = (rows, f) => rows.reduce((s, r) => s + f(r), 0);
 
-  // ===== মিল ম্যানেজার =====
-  // Bazaar: [0:Date, 1:UID, 2:Shopper, 3:Items, 4:Amount]
-  // Meals: [0:Date, 1:UID, 2:Name, 3:Count]
-  // Deposits: [0:Date, 1:UID, 2:MemberName, 3:Amount]
-  const bazaar = (d.bazaar || []).filter(r => inM(r[0]));
-  const meals = (d.meals || []).filter(r => inM(r[0]));
-  const mm = sumByKey(meals, 1, 2, 3);
+  // ===== মিল ম্যানেজার: Bazaar, Meals, MealDeposits শিট =====
+  const bazaar = d.bazaar.filter(r => inM(r.date));
+  const meals = d.meals.filter(r => inM(r.date));
+  const mm = sumBy(meals, r => r.count);
+  const dep = sumBy(d.mealDeposits.filter(r => inM(r.date) && r.amount > 0), r => r.amount);
 
-  const rawDeposits = d.deposits || d.Deposits || [];
-  const filteredDeposits = rawDeposits.filter(r => inMOrNoDate(r[0]) && num(r[3]) > 0);
-  const dep = sumByKey(filteredDeposits, 1, 2, 3);
-
-  const totalBazaar = sum(bazaar, 4);
-  const totalMeals = sum(meals, 3);
+  const totalBazaar = sum(bazaar, r => r.amount);
+  const totalMeals = sum(meals, r => r.count);
   const rate = totalMeals > 0 ? totalBazaar / totalMeals : 0;
 
-  const mealMem = all.filter(m => {
-    const k = m.uid || m.name;
-    return activeIn(m, MONTH) || mm[k] || dep[k];
-  }).map(m => {
-    const k = m.uid || m.name;
-    const mc = mm[k] || 0;
-    const dp = dep[k] || 0;
-    const cost = mc * rate;
+  const mealMem = all.filter(m => activeIn(m, MONTH) || mm[key(m)] || dep[key(m)]).map(m => {
+    const mc = mm[key(m)] || 0, dp = dep[key(m)] || 0, cost = mc * rate;
     return { ...m, dep: dp, meals: mc, cost, bal: Math.round(dp - cost) };
   });
-
   const totalDeposit = Object.values(dep).reduce((s, v) => s + v, 0);
 
-  // ===== জ্বালানী ম্যানেজার =====
-  // Fixed: [0:Title, 1:Amount, 2:Date, 3:Type]
-  // FuelDeposits: [0:Date, 1:UID, 2:MemberName, 3:Amount, 4:Note]
-  const fixedRows = (d.fixed || []).filter(r => inMOrNoDate(r[2]));
-  const isFood = r => r[3] === 'food' || (!r[3] && /খাবার/.test(r[0]));
-  const fx = { cost: fixedRows.filter(r => !isFood(r)), food: fixedRows.filter(isFood) };
-  const fsum = { cost: sum(fx.cost, 1), food: sum(fx.food, 1) };
+  // ===== জ্বালানী ম্যানেজার: FuelExpense, FuelDeposits শিট ও সিট ভাড়া =====
+  // প্রতিটি খরচ ApplicableMembers-এর সদস্যদের মধ্যে সমান ভাগ হয় (ফাঁকা হলে ওই মাসের সব সক্রিয় সদস্য)
+  const isFood = r => /খাবার/.test(r.title);
+  const exps = d.fuelExpense.filter(r => inM(r.date)).map(r => ({ ...r, who: expenseWho(r, all, MONTH) }));
+  const share = {};
+  exps.forEach(r => r.who.forEach(u => { share[u] = (share[u] || 0) + r.amount / r.who.length; }));
+  const fx = { cost: exps.filter(r => !isFood(r)), food: exps.filter(isFood) };
+  const fsum = { cost: sum(fx.cost, r => r.amount), food: sum(fx.food, r => r.amount) };
 
-  const fuelMembers = all.filter(m => activeIn(m, MONTH));
-  const n = fuelMembers.length;
-  const per = t => (n ? t / n : 0);
+  const active = all.filter(m => activeIn(m, MONTH));
+  const n = active.length;
+  const hint = k => !fx[k].length ? 'এই মাসে যোগ হয়নি'
+    : fx[k].every(r => r.who.length === n) ? 'জনপ্রতি ' + tk(n ? fsum[k] / n : 0)
+    : bn(fx[k].length) + 'টি খাত, সদস্যভেদে ভিন্ন ভাগ';
 
-  const rawFuelDeps = d.fuelDeposits || d.FuelDeposits || [];
-  const paidBy = sumByKey(rawFuelDeps.filter(r => inMOrNoDate(r[0]) && num(r[3]) > 0), 1, 2, 3);
+  const paidBy = sumBy(d.fuelDeposits.filter(r => inM(r.date) && r.amount > 0), r => r.amount);
 
-  const fuelMem = fuelMembers.map(m => {
-    const k = m.uid || m.name;
-    const fixed = per(fsum.cost) + per(fsum.food);
-    const seat = SEAT_RENT[m.room] || 0;
+  // সক্রিয় সদস্য + যাদের নামে খরচ ভাগ হয়েছে বা যারা জমা দিয়েছেন
+  const fuelMem = all.filter(m => activeIn(m, MONTH) || share[m.uid] || paidBy[key(m)]).map(m => {
+    const isActive = activeIn(m, MONTH);
+    const fixed = share[m.uid] || 0;
+    const seat = isActive ? (SEAT_RENT[m.room] || 0) : 0; // সিট ভাড়া শুধু সক্রিয় সদস্যের
     const due = fixed + seat;
-    const paid = paidBy[k] || 0;
-    return { ...m, fixed, seat, due, paid, rest: Math.round(due - paid) };
+    const paid = paidBy[key(m)] || 0;
+    return { ...m, isActive, fixed, seat, due, paid, rest: Math.round(due - paid) };
   });
 
   const collected = Object.values(paidBy).reduce((s, v) => s + v, 0);
   const rooms = {};
-  fuelMem.forEach(m => {
+  fuelMem.filter(m => m.isActive).forEach(m => {
     if (m.room) (rooms[m.room] = rooms[m.room] || { n: 0, rate: m.seat }).n++;
   });
   const totalSeat = fuelMem.reduce((s, m) => s + m.seat, 0);
   const totalDues = fsum.cost + fsum.food + totalSeat;
-  const normBazaar = bazaar.map(r => [r[0], r[2], r[3], r[4]]);
+  const normBazaar = bazaar.map(r => [r.date, r.shopper, r.items, r.amount]);
 
   return {
     bazaar: normBazaar.sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
     mealMem, fuelMem, n, rate, totalBazaar, totalMeals, totalDeposit,
     cash: totalDeposit - totalBazaar,
-    fx, fsum, per, rooms, totalSeat, totalDues, collected,
+    fx, fsum, hint, rooms, totalSeat, totalDues, collected,
     owed: fuelMem.reduce((s, m) => s + Math.max(0, m.rest), 0),
     fuelCash: collected - fsum.cost - fsum.food
   };
@@ -125,16 +93,17 @@ function render() {
 
   [['cost', 'f-cost'], ['food', 'f-food']].forEach(([k, id]) => {
     $(id).textContent = tk(c.fsum[k]);
-    $(id + '-h').textContent = c.fx[k].length ? 'জনপ্রতি ' + tk(c.per(c.fsum[k])) : 'এই মাসে যোগ হয়নি';
+    $(id + '-h').textContent = c.hint(k);
   });
   const rates = Object.values(c.rooms).map(r => r.rate);
   $('f-seat').textContent = tk(c.totalSeat);
   $('f-seat-h').textContent = rates.length ? `রুম ভেদে ${tk(Math.min(...rates))} – ${tk(Math.max(...rates))}` : 'সদস্যের রুম নেই';
 
   const li = [];
-  const dt = s => (s ? `, ${esc(s)}` : '');
-  c.fx.cost.forEach(r => li.push(`<li><span>${esc(r[0])}<small>ফিক্সড খরচ${dt(r[2])}</small></span><b>${tk(num(r[1]))}</b></li>`));
-  c.fx.food.forEach(r => li.push(`<li><span>${esc(r[0])}<small>ফিক্সড খাবার${dt(r[2])}</small></span><b>${tk(num(r[1]))}</b></li>`));
+  const dt = s => (s ? `, ${esc(shortDate(s))}` : '');
+  const shr = r => `, ${bn(r.who.length)} জনে ভাগ`;
+  c.fx.cost.forEach(r => li.push(`<li><span>${esc(r.title)}<small>ফিক্সড খরচ${dt(r.date)}${shr(r)}</small></span><b>${tk(r.amount)}</b></li>`));
+  c.fx.food.forEach(r => li.push(`<li><span>${esc(r.title)}<small>ফিক্সড খাবার${dt(r.date)}${shr(r)}</small></span><b>${tk(r.amount)}</b></li>`));
   Object.keys(c.rooms).sort((a, b) => a - b).forEach(k => {
     const r = c.rooms[k];
     li.push(`<li><span>রুম ${bn(k)}<small>সিট ভাড়া, ${bn(r.n)} জন × ${tk(r.rate)}</small></span><b>${tk(r.n * r.rate)}</b></li>`);
@@ -162,8 +131,8 @@ function sortRows(arr) {
 function renderTable(c) {
   const q = $('q').value.trim().toLowerCase(), meal = TAB === 'meal';
   $('led-note').textContent = meal
-    ? 'মিল ম্যানেজারের হিসাব (Deposits ও Meals শিট অনুযায়ী): কলামের নামে ক্লিক করে সাজান।'
-    : 'জ্বালানী ম্যানেজারের হিসাব (FuelDeposits, Fixed ও সিট ভাড়া অনুযায়ী): কলামের নামে ক্লিক করে সাজান।';
+    ? 'মিল ম্যানেজারের হিসাব (MealDeposits, Bazaar ও Meals শিট অনুযায়ী): কলামের নামে ক্লিক করে সাজান।'
+    : 'জ্বালানী ম্যানেজারের হিসাব (FuelDeposits, FuelExpense ও সিট ভাড়া অনুযায়ী): কলামের নামে ক্লিক করে সাজান।';
 
   const cols = meal
     ? [['name', 'সদস্য'], ['dep', 'জমা'], ['meals', 'মিল'], ['cost', 'মিল খরচ'], ['bal', 'ব্যালেন্স']]
@@ -231,12 +200,13 @@ $('tbl').tHead.addEventListener('click', e => {
 async function load() {
   const msg = $('msg');
   const cached = localStorage.getItem(CACHE);
-  if (cached && !DATA) { try { DATA = JSON.parse(cached).data; render(); } catch (e) { } }
+  if (cached && !DATA) { try { DATA = normalizeData(JSON.parse(cached).data); render(); } catch (e) { } }
   if (!DATA) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ হিসাব লোড হচ্ছে…'; }
   $('sync').textContent = 'হালনাগাদ হচ্ছে…';
   try {
-    DATA = await (await fetch(CONFIG.SCRIPT_URL)).json();
-    try { localStorage.setItem(CACHE, JSON.stringify({ data: DATA, time: Date.now() })); } catch (e) { }
+    const raw = await (await fetch(CONFIG.SCRIPT_URL)).json();
+    DATA = normalizeData(raw);
+    try { localStorage.setItem(CACHE, JSON.stringify({ data: raw, time: Date.now() })); } catch (e) { }
     render();
     $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
   } catch (err) {
