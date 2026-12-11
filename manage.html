@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e2f2b">
+  <meta name="description" content="অরুণি ছাত্রাবাসের ব্যবস্থাপনা — মিল ও জ্বালানী ম্যানেজারের জমা-খরচের হিসাব">
+  <title>ব্যবস্থাপনা | অরুণি ছাত্রাবাস</title>
+  <link rel="stylesheet" href="assets/css/pro.css">
+  <link rel="stylesheet" href="assets/css/manage.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.3c2.2.6 3.5 2.4 3.5 5.7"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 7H6"/></symbol>
+  <symbol id="i-meal" viewBox="0 0 24 24"><path d="M3 12h18a9 9 0 0 1-18 0zM8 8c0-1.5 1-1.5 1-3M12 8c0-1.5 1-1.5 1-3M16 8c0-1.5 1-1.5 1-3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M16 2l6 6L9 21H3v-6z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="অরুণি ছাত্রাবাস, ড্যাশবোর্ড">
+      <span class="logo">অ</span>
+      <span class="brand-t"><b>অরুণি ছাত্রাবাস</b><small>গোমস্তাপাড়া, রংপুর</small></span>
+    </a>
+    <nav class="nav" aria-label="প্রধান মেনু">
+      <a href="index.html"><svg class="ico"><use href="#i-home"/></svg><span>ড্যাশবোর্ড</span></a>
+      <a href="members.html"><svg class="ico"><use href="#i-users"/></svg><span>সদস্য</span></a>
+      <a href="bazaar.html"><svg class="ico"><use href="#i-cart"/></svg><span>বাজার</span></a>
+      <a href="meals.html"><svg class="ico"><use href="#i-meal"/></svg><span>মিল</span></a>
+      <a href="manage.html" class="on" aria-current="page"><svg class="ico"><use href="#i-gear"/></svg><span>ব্যবস্থাপনা</span></a>
+    </nav>
+    <button id="admin-toggle-btn" class="admin" type="button">🔒 Admin Login</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-in">
+    <div>
+      <p class="hero-l">জমা ও খরচের ব্যবস্থাপনা
+        <label class="msel"><span class="sr">মাস নির্বাচন</span><select id="month"></select></label>
+      </p>
+      <h1 class="pt">ব্যবস্থাপনা</h1>
+      <p class="hero-s">মিল ও জ্বালানী ম্যানেজারের সব হিসাব এক জায়গায়</p>
+    </div>
+    <dl class="hero-k">
+      <div><dt>মিল ম্যানেজারের জমা</dt><dd id="k-dep">—</dd></div>
+      <div><dt>বাজার খরচ</dt><dd id="k-bazaar">—</dd></div>
+      <div><dt>জ্বালানী ম্যানেজারের আদায়</dt><dd id="k-fuel">—</dd></div>
+      <div><dt>ফিক্সড খরচ</dt><dd id="k-exp">—</dd></div>
+    </dl>
+  </div>
+</section>
+
+<main class="wrap">
+  <div id="msg" class="msg" role="status" aria-live="polite">⏳ তালিকা লোড হচ্ছে…</div>
+  <div id="diag" class="msg err" role="alert" hidden></div>
+
+  <!-- ===== সর্বশেষ কার্যক্রম ===== -->
+  <section class="panel recent-panel" aria-labelledby="t-recent">
+    <header class="ph">
+      <h2 id="t-recent"><svg class="ico ic-inline"><use href="#i-clock"/></svg> সর্বশেষ কার্যক্রম</h2>
+      <p>এই মাসে সর্বশেষ যোগ হওয়া জমা ও খরচ (তারিখ: বছর-মাস-দিন)</p>
+    </header>
+    <ul id="recent-list" class="recent-list"><li class="empty">লোড হচ্ছে…</li></ul>
+  </section>
+
+  <!-- ===== ম্যানেজার ট্যাব ===== -->
+  <div class="mgr-tabs" role="tablist" aria-label="ম্যানেজার নির্বাচন">
+    <button type="button" data-mgr="meal" role="tab" aria-selected="true">
+      <span class="mgr-ico">🍽️</span>
+      <span><b>মিল ম্যানেজার</b><small>মিল জমা ও বাজার খরচ</small></span>
+    </button>
+    <button type="button" data-mgr="fuel" role="tab" aria-selected="false">
+      <span class="mgr-ico">⛽</span>
+      <span><b>জ্বালানী ম্যানেজার</b><small>জ্বালানী জমা ও ফিক্সড খরচ</small></span>
+    </button>
+  </div>
+
+  <!-- ================= মিল ম্যানেজার ================= -->
+  <div data-panel="meal">
+    <div class="admin-only" id="meal-forms">
+      <div class="seg" role="tablist" aria-label="মিল ম্যানেজার — কী করবেন">
+        <button type="button" role="tab" data-msub="dep" aria-selected="true">টাকা জমা</button>
+        <button type="button" role="tab" data-msub="bz" aria-selected="false">বাজার খরচ</button>
+      </div>
+
+      <!-- Meal Deposit form -->
+      <section class="panel meal" id="form-meal-dep">
+        <header class="ph">
+          <h2 id="meal-dep-title">মিল ম্যানেজার: টাকা জমা</h2>
+          <p id="meal-dep-sub">সদস্য বেছে জমা নিন (MealDeposits শিটে যাবে)</p>
+        </header>
+        <div class="edit-banner" id="edit-banner-dep" hidden>
+          <svg class="ico"><use href="#i-edit"/></svg>
+          <span>সংশোধন মোড — <b id="edit-banner-dep-txt"></b></span>
+          <button type="button" class="btn ghost sm" id="cancel-edit-dep">বাতিল</button>
+        </div>
+        <form id="meal-dep-form">
+          <div class="fld">
+            <label for="meal-dep-member">সদস্য</label>
+            <select id="meal-dep-member" required><option value="">সদস্য নির্বাচন করুন</option></select>
+          </div>
+          <div class="fgrid two">
+            <div class="fld"><label for="meal-dep-amount">জমার পরিমাণ (টাকা)</label>
+              <input type="number" id="meal-dep-amount" inputmode="decimal" placeholder="যেমন: 2000" min="1" step="any" required></div>
+            <div class="fld"><label for="meal-dep-date">তারিখ</label>
+              <input type="date" id="meal-dep-date" required></div>
+          </div>
+          <button type="submit" id="meal-dep-submit" class="btn"><svg class="ico"><use href="#i-plus"/></svg> জমা সেভ করুন</button>
+        </form>
+      </section>
+
+      <!-- Bazaar form -->
+      <section class="panel meal" id="form-meal-bz" hidden>
+        <header class="ph">
+          <h2 id="meal-bz-title">মিল ম্যানেজার: বাজার খরচ</h2>
+          <p id="meal-bz-sub">বাজারের বিবরণ যোগ করুন (Bazaar শিটে যাবে)</p>
+        </header>
+        <div class="edit-banner" id="edit-banner-bz" hidden>
+          <svg class="ico"><use href="#i-edit"/></svg>
+          <span>সংশোধন মোড — <b id="edit-banner-bz-txt"></b></span>
+          <button type="button" class="btn ghost sm" id="cancel-edit-bz">বাতিল</button>
+        </div>
+        <form id="meal-bz-form">
+          <div class="fgrid two">
+            <div class="fld"><label for="meal-bz-shopper">বাজার করেছেন</label>
+              <select id="meal-bz-shopper" required><option value="">সদস্য নির্বাচন করুন</option></select></div>
+            <div class="fld"><label for="meal-bz-date">তারিখ</label>
+              <input type="date" id="meal-bz-date" required></div>
+          </div>
+          <div class="fgrid two">
+            <div class="fld"><label for="meal-bz-items">বিবরণ</label>
+              <input type="text" id="meal-bz-items" placeholder="যেমন: সবজি, মাছ, চাল" required></div>
+            <div class="fld"><label for="meal-bz-amount">খরচ (টাকা)</label>
+              <input type="number" id="meal-bz-amount" inputmode="decimal" placeholder="যেমন: 550" min="1" step="any" required></div>
+          </div>
+          <button type="submit" id="meal-bz-submit" class="btn"><svg class="ico"><use href="#i-plus"/></svg> বাজার সেভ করুন</button>
+        </form>
+      </section>
+    </div>
+
+    <div class="duo">
+      <section class="panel meal" aria-labelledby="t-meal-dep">
+        <header class="ph">
+          <h2 id="t-meal-dep">এই মাসের জমা (MealDeposits)</h2>
+          <p>মোট জমা <b id="meal-dep-total">—</b></p>
+        </header>
+        <ul id="meal-dep-list" class="lst scroll"><li class="empty">লোড হচ্ছে…</li></ul>
+      </section>
+      <section class="panel meal" aria-labelledby="t-meal-bz">
+        <header class="ph">
+          <h2 id="t-meal-bz">এই মাসের বাজার (Bazaar)</h2>
+          <p>মোট বাজার <b id="meal-bz-total">—</b></p>
+        </header>
+        <ul id="meal-bz-list" class="lst scroll"><li class="empty">লোড হচ্ছে…</li></ul>
+      </section>
+    </div>
+  </div>
+
+  <!-- ================= জ্বালানী ম্যানেজার ================= -->
+  <div data-panel="fuel" hidden>
+    <div class="admin-only" id="fuel-forms">
+      <div class="seg" role="tablist" aria-label="জ্বালানী ম্যানেজার — কী করবেন">
+        <button type="button" role="tab" data-fsub="dep" aria-selected="true">টাকা জমা</button>
+        <button type="button" role="tab" data-fsub="exp" aria-selected="false">খরচ যোগ</button>
+      </div>
+
+      <!-- Fuel Deposit form -->
+      <section class="panel fuel" id="form-fuel-dep">
+        <header class="ph">
+          <h2 id="fuel-dep-title">জ্বালানী ম্যানেজার: টাকা জমা</h2>
+          <p id="fuel-dep-sub">সদস্যের জমা নিন (FuelDeposits শিটে যাবে)</p>
+        </header>
+        <div class="edit-banner" id="edit-banner-fueldep" hidden>
+          <svg class="ico"><use href="#i-edit"/></svg>
+          <span>সংশোধন মোড — <b id="edit-banner-fueldep-txt"></b></span>
+          <button type="button" class="btn ghost sm" id="cancel-edit-fueldep">বাতিল</button>
+        </div>
+        <form id="fuel-dep-form">
+          <div class="fld">
+            <label for="fuel-dep-member">কে জমা দিলেন</label>
+            <select id="fuel-dep-member" required><option value="">সদস্য নির্বাচন করুন</option></select>
+          </div>
+          <div class="fgrid two">
+            <div class="fld"><label for="fuel-dep-amount">টাকা</label>
+              <input type="number" id="fuel-dep-amount" inputmode="decimal" placeholder="যেমন: 1000" min="1" step="any" required></div>
+            <div class="fld"><label for="fuel-dep-date">তারিখ</label>
+              <input type="date" id="fuel-dep-date" required></div>
+          </div>
+          <div class="fld"><label for="fuel-dep-note">নোট (ঐচ্ছিক)</label>
+            <input type="text" id="fuel-dep-note" placeholder="যেমন: সিট ভাড়া ও বিল"></div>
+          <button type="submit" id="fuel-dep-submit" class="btn"><svg class="ico"><use href="#i-plus"/></svg> জমা সেভ করুন</button>
+        </form>
+      </section>
+
+      <!-- Fuel Expense form -->
+      <section class="panel fuel" id="form-fuel-exp" hidden>
+        <header class="ph">
+          <h2 id="fuel-exp-title">জ্বালানী ম্যানেজার: খরচ যোগ</h2>
+          <p id="fuel-exp-sub">ফিক্সড, অতিরিক্ত ও উন্নয়নমূলক খরচ (FuelExpense শিটে যাবে)</p>
+        </header>
+        <div class="edit-banner" id="edit-banner-fuelexp" hidden>
+          <svg class="ico"><use href="#i-edit"/></svg>
+          <span>সংশোধন মোড — <b id="edit-banner-fuelexp-txt"></b></span>
+          <button type="button" class="btn ghost sm" id="cancel-edit-fuelexp">বাতিল</button>
+        </div>
+        <form id="fuel-exp-form">
+          <div class="fld">
+            <label for="fuel-exp-title-in">খরচের বিবরণ</label>
+            <input type="text" id="fuel-exp-title-in" placeholder="যেমন: বুয়া বিল" required>
+            <div class="tags" id="fuel-exp-tags">
+              <button type="button" class="tag">বাসা ভাড়া</button>
+              <button type="button" class="tag">বুয়া বিল</button>
+              <button type="button" class="tag">বিদ্যুৎ বিল</button>
+              <button type="button" class="tag">গ্যাস বিল</button>
+              <button type="button" class="tag">ওয়াইফাই বিল</button>
+              <button type="button" class="tag">ময়লা বিল</button>
+              <button type="button" class="tag">পেপার পত্রিকা</button>
+            </div>
+            <small class="hint">শিরোনামে “খাবার” শব্দ থাকলে ড্যাশবোর্ডে ‘ফিক্সড খাবার’ হিসেবে দেখাবে।</small>
+          </div>
+          <div class="fgrid two">
+            <div class="fld"><label for="fuel-exp-amount">মোট বিল (টাকা)</label>
+              <input type="number" id="fuel-exp-amount" inputmode="decimal" placeholder="যেমন: 1200" min="1" step="any" required></div>
+            <div class="fld"><label for="fuel-exp-date">তারিখ</label>
+              <input type="date" id="fuel-exp-date" required></div>
+          </div>
+          <div class="fld">
+            <label>কাদের জন্য প্রযোজ্য (সমান ভাগ হবে)</label>
+            <label class="chk all"><input type="checkbox" id="fuel-exp-all" checked> সবাই (ওই মাসের সব সক্রিয় সদস্য)</label>
+            <div id="fuel-exp-members" class="chk-list" hidden></div>
+          </div>
+          <button type="submit" id="fuel-exp-submit" class="btn"><svg class="ico"><use href="#i-plus"/></svg> খরচ সেভ করুন</button>
+        </form>
+      </section>
+    </div>
+
+    <div class="duo">
+      <section class="panel fuel" aria-labelledby="t-fuel-dep">
+        <header class="ph">
+          <h2 id="t-fuel-dep">এই মাসের জমা (FuelDeposits)</h2>
+          <p>মোট জমা <b id="fuel-dep-total">—</b></p>
+        </header>
+        <ul id="fuel-dep-list" class="lst scroll"><li class="empty">লোড হচ্ছে…</li></ul>
+      </section>
+      <section class="panel fuel" aria-labelledby="t-fuel-exp">
+        <header class="ph">
+          <h2 id="t-fuel-exp">এই মাসের খরচ (FuelExpense)</h2>
+          <p>মোট খরচ <b id="fuel-exp-total">—</b></p>
+        </header>
+        <ul id="fuel-exp-list" class="lst scroll"><li class="empty">লোড হচ্ছে…</li></ul>
+      </section>
+    </div>
+  </div>
+
+  <button id="refresh" class="btn ghost" type="button">🔄 রিফ্রেশ</button>
+</main>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="f-brand">
+      <span class="logo">অ</span>
+      <div><b>অরুণি ছাত্রাবাস</b><p>গোমস্তাপাড়া, রংপুর<br>মিল, বাজার ও খরচের স্বচ্ছ হিসাব, সবার জন্য।</p></div>
+    </div>
+    <div>
+      <h3>পেজ</h3>
+      <a href="index.html">ড্যাশবোর্ড</a><a href="members.html">সদস্য</a><a href="bazaar.html">বাজার</a><a href="meals.html">মিল</a><a href="manage.html">ব্যবস্থাপনা</a>
+    </div>
+    <div>
+      <h3>দায়িত্ব</h3>
+      <p><b>মিল ম্যানেজার:</b> বাজার ও মিল জমা</p>
+      <p><b>জ্বালানী ম্যানেজার:</b> ফিক্সড খরচ, সিট ভাড়া, অতিরিক্ত খরচ</p>
+    </div>
+  </div>
+  <div class="wrap foot-bt">
+    <span>&copy; ২০২৬ অরুণি ছাত্রাবাস (ARUNI CHATRABAS)</span>
+    <span id="sync">হিসাব Google Sheet থেকে সরাসরি আসে</span>
+  </div>
+</footer>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/manage.js"></script>
+</body>
+</html>
