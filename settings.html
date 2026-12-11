@@ -53,12 +53,10 @@
   <!-- শুধু Admin-এর জন্য -->
   <div class="admin-only" id="forms"><div class="duo">
     <section class="panel meal" aria-labelledby="t-dep">
-      <header class="ph"><h2 id="t-dep">মিল ম্যানেজার: টাকা জমা</h2><p>আগের সদস্য বেছে বা নতুন নাম লিখে জমা নিন। নতুন নামে সদস্য যুক্ত হবে (রুম, ঠিকানা “সদস্য” পেজ থেকে দিন)।</p></header>
+      <header class="ph"><h2 id="t-dep">মিল ম্যানেজার: টাকা জমা</h2><p>সদস্য বেছে জমা নিন (MealDeposits শিটে যাবে)। নতুন সদস্য “সদস্য” পেজ থেকে যোগ করুন।</p></header>
       <form id="member-deposit-form">
         <div class="fld"><label for="existing-member-select">সদস্য নির্বাচন</label>
-          <select id="existing-member-select"><option value="">— নতুন সদস্য যোগ করুন —</option></select></div>
-        <div class="fld"><label for="member-name">সদস্যের নাম</label>
-          <input type="text" id="member-name" placeholder="যেমন: বাঁধন চন্দ্র রায়" required></div>
+          <select id="existing-member-select" required><option value="">সদস্য নির্বাচন করুন</option></select></div>
         <div class="fgrid two">
           <div class="fld"><label for="deposit-amount">জমার পরিমাণ (টাকা)</label>
             <input type="number" id="deposit-amount" inputmode="decimal" placeholder="যেমন: 2000" min="1" step="any" required></div>
@@ -69,11 +67,10 @@
     </section>
 
     <section class="panel fuel" aria-labelledby="t-fuel">
-      <header class="ph"><h2 id="t-fuel">জ্বালানী ম্যানেজার</h2><p>সদস্যের জমা, ফিক্সড খরচ ও ফিক্সড খাবার। সিট ভাড়া রুম অনুযায়ী নিজে থেকে হিসাব হয়।</p></header>
+      <header class="ph"><h2 id="t-fuel">জ্বালানী ম্যানেজার</h2><p>সদস্যের জমা ও খরচ (ফিক্সড, অতিরিক্ত, উন্নয়নমূলক)। সিট ভাড়া রুম অনুযায়ী নিজে থেকে হিসাব হয়।</p></header>
       <div class="seg" role="tablist" aria-label="কী যোগ করবেন">
         <button type="button" role="tab" data-mode="deposit" aria-selected="true">সদস্যের জমা</button>
-        <button type="button" role="tab" data-mode="cost" aria-selected="false">ফিক্সড খরচ</button>
-        <button type="button" role="tab" data-mode="food" aria-selected="false">ফিক্সড খাবার</button>
+        <button type="button" role="tab" data-mode="expense" aria-selected="false">খরচ যোগ</button>
       </div>
 
       <form id="fuel-deposit-form">
@@ -87,17 +84,23 @@
       </form>
 
       <form id="fixed-cost-form" hidden>
-        <div class="fld"><label for="fixed-title">খাতের নাম</label>
+        <div class="fld"><label for="fixed-title">খরচের বিবরণ</label>
           <input type="text" id="fixed-title" placeholder="যেমন: বুয়া বিল" required>
           <div class="tags" id="fixed-tags">
-            <button type="button" class="tag">বাসা ভাড়া</button><button type="button" class="tag">বুয়া বিল</button><button type="button" class="tag">বিদ্যুৎ বিল</button><button type="button" class="tag">গ্যাস বিল</button><button type="button" class="tag">ওয়াইফাই বিল</button><button type="button" class="tag">ময়লা বিল</button>
+            <button type="button" class="tag">বাসা ভাড়া</button><button type="button" class="tag">বুয়া বিল</button><button type="button" class="tag">বিদ্যুৎ বিল</button><button type="button" class="tag">গ্যাস বিল</button><button type="button" class="tag">ওয়াইফাই বিল</button><button type="button" class="tag">ময়লা বিল</button><button type="button" class="tag">পেপার পত্রিকা</button>
           </div>
+          <small class="hint">শিরোনামে “খাবার” শব্দ থাকলে ড্যাশবোর্ডে ‘ফিক্সড খাবার’ হিসেবে দেখাবে।</small>
         </div>
         <div class="fgrid two">
           <div class="fld"><label for="fixed-amount">মোট বিল (টাকা)</label><input type="number" id="fixed-amount" inputmode="decimal" placeholder="যেমন: 1200" min="1" step="any" required></div>
           <div class="fld"><label for="fixed-date">তারিখ</label><input type="date" id="fixed-date" required></div>
         </div>
-        <button type="submit" id="submit-fixed-btn" class="btn">ফিক্সড খরচ সেভ করুন</button>
+        <div class="fld">
+          <label>কাদের জন্য প্রযোজ্য (খরচ এঁদের মধ্যে সমান ভাগ হবে)</label>
+          <label class="chk all"><input type="checkbox" id="exp-all" checked> সবাই (ওই মাসের সব সক্রিয় সদস্য)</label>
+          <div id="exp-members" class="chk-list" hidden></div>
+        </div>
+        <button type="submit" id="submit-fixed-btn" class="btn">খরচ সেভ করুন</button>
       </form>
     </section>
   </div></div>
@@ -114,8 +117,8 @@
 
     <section class="panel fuel" aria-labelledby="t-fx">
       <header class="ph"><h2 id="t-fx">জ্বালানী ম্যানেজার: এই মাসের হিসাব</h2>
-        <p>ফিক্সড খরচ ও খাবার <b id="fixed-total">—</b> · আদায় <b id="fuel-total">—</b></p></header>
-      <h3 class="sub">ফিক্সড খরচ ও খাবার</h3>
+        <p>মোট খরচ <b id="fixed-total">—</b> · আদায় <b id="fuel-total">—</b></p></header>
+      <h3 class="sub">খরচের তালিকা (FuelExpense)</h3>
       <ul id="fixed-list" class="items"></ul>
       <h3 class="sub">সিট ভাড়া (রুম অনুযায়ী) <span id="seat-total" class="amt"></span></h3>
       <ul id="seat-list" class="items"></ul>
@@ -141,7 +144,7 @@
     <div>
       <h3>দায়িত্ব</h3>
       <p><b>মিল ম্যানেজার:</b> বাজার ও মিল</p>
-      <p><b>জ্বালানী ম্যানেজার:</b> ফিক্সড খরচ, ফিক্সড খাবার, সিট ভাড়া</p>
+      <p><b>জ্বালানী ম্যানেজার:</b> ফিক্সড খরচ ও খাবার, সিট ভাড়া, অতিরিক্ত ও উন্নয়নমূলক খরচ</p>
     </div>
   </div>
   <div class="wrap foot-bt">
@@ -153,6 +156,7 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/rates.js"></script>
 <script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
 <script src="assets/js/api.js"></script>
 <script src="assets/js/settings.js"></script>
 </body>
