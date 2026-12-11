@@ -57,18 +57,18 @@ function normalizeData(raw) {
     return { uid, name: name || nameOfUid[uid] || '' };
   };
 
-  const mealDeposits = rows('mealDeposits').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), amount: n(fld(r, 'Amount')) }))
+  const mealDeposits = rows('mealDeposits').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), amount: n(fld(r, 'Amount')), _r: r }))
     .filter(r => r.amount && (r.uid || r.name));
 
   const bazaar = rows('bazaar').map(r => {
     const w = who(r, 'Shopper');
-    return { date: toYmd(fld(r, 'Date')), uid: w.uid, shopper: w.name, items: NFC(fld(r, 'Items')), amount: n(fld(r, 'Amount')) };
+    return { date: toYmd(fld(r, 'Date')), uid: w.uid, shopper: w.name, items: NFC(fld(r, 'Items')), amount: n(fld(r, 'Amount')), _r: r };
   }).filter(r => r.date || r.amount);
 
   const meals = rows('meals').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), count: n(fld(r, 'MealCount')) }))
     .filter(r => r.date && (r.uid || r.name));
 
-  const fuelDeposits = rows('fuelDeposits').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), amount: n(fld(r, 'Amount')), note: NFC(fld(r, 'Note')) }))
+  const fuelDeposits = rows('fuelDeposits').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), amount: n(fld(r, 'Amount')), note: NFC(fld(r, 'Note')), _r: r }))
     .filter(r => r.amount && (r.uid || r.name));
 
   // ApplicableMembers: কমা/স্পেস/সেমিকোলন/নতুন লাইন দিয়ে আলাদা করা UID তালিকা। ফাঁকা মানে ওই মাসের সব সক্রিয় সদস্য।
@@ -76,10 +76,11 @@ function normalizeData(raw) {
     date: toYmd(fld(r, 'Date')),
     title: NFC(fld(r, 'Title')),
     amount: n(fld(r, 'Amount')),
-    applicable: [...new Set(String(fld(r, 'ApplicableMembers') ?? '').split(/[\s,;|]+/).map(NFC).filter(Boolean))]
+    applicable: [...new Set(String(fld(r, 'ApplicableMembers') ?? '').split(/[\s,;|]+/).map(NFC).filter(Boolean))],
+    _r: r
   })).filter(r => r.title || r.amount);
 
-  return { members, mealDeposits, bazaar, meals, fuelDeposits, fuelExpense, missing };
+  return { members, mealDeposits, bazaar, meals, fuelDeposits, fuelExpense, missing, codeVersion: String(raw.codeVersion || '') };
 }
 
 // একটি খরচ কাদের মধ্যে ভাগ হবে (UID তালিকা)।
