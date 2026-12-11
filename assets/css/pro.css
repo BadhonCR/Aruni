@@ -275,3 +275,10 @@ th.sortable:hover { background: #e3ece9; color: var(--ink); }
 .sort-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: .82rem; color: var(--mut); }
 .sort-pill { border: 1px solid var(--line); background: #f4f8f7; border-radius: 999px; padding: 3px 10px; font-size: .8rem; cursor: pointer; font-weight: 600; }
 .sort-pill.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* খরচ যোগের ফর্মে "কাদের জন্য প্রযোজ্য" তালিকা */
+.chk { display: flex; align-items: flex-start; gap: 8px; font-weight: 500; cursor: pointer; }
+.chk.all { margin: 4px 0 8px; }
+.chk-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 12px; max-height: 240px; overflow: auto; padding: 10px; border: 1px solid var(--line, #ddd); border-radius: 10px; }
+.chk-list[hidden] { display: none; }
+.fld .hint { display: block; margin-top: 6px; opacity: .7; }
