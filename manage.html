@@ -53,6 +53,8 @@
       <div><dt>বাজার খরচ</dt><dd id="k-bazaar">—</dd></div>
       <div><dt>জ্বালানী ম্যানেজারের আদায়</dt><dd id="k-fuel">—</dd></div>
       <div><dt>ফিক্সড খরচ</dt><dd id="k-exp">—</dd></div>
+      <div><dt>মিল ব্যালেন্স (জমা − বাজার)</dt><dd id="k-mbal">—</dd></div>
+      <div><dt>জ্বালানী ব্যালেন্স (আদায় − খরচ)</dt><dd id="k-fbal">—</dd></div>
     </dl>
   </div>
 </section>
@@ -60,6 +62,14 @@
 <main class="wrap">
   <div id="msg" class="msg" role="status" aria-live="polite">⏳ তালিকা লোড হচ্ছে…</div>
   <div id="diag" class="msg err" role="alert" hidden></div>
+
+  <div class="need-admin" id="need-admin">
+    <span>🔒 জমা-খরচ যোগ, সংশোধন বা মুছতে Admin হিসেবে লগইন করুন।</span>
+    <button type="button" class="btn sm" id="notice-login">Admin লগইন</button>
+  </div>
+  <div class="searchbar">
+    <input type="search" id="q" placeholder="🔎 নাম, বিবরণ বা টাকা দিয়ে খুঁজুন…" aria-label="তালিকায় খুঁজুন" autocomplete="off">
+  </div>
 
   <!-- ===== সর্বশেষ কার্যক্রম ===== -->
   <section class="panel recent-panel" aria-labelledby="t-recent">
@@ -261,6 +271,17 @@
 
   <button id="refresh" class="btn ghost" type="button">🔄 রিফ্রেশ</button>
 </main>
+
+<dialog id="dlg" class="dlg">
+  <form method="dialog">
+    <h3>মুছে ফেলবেন?</h3>
+    <p id="dlg-txt"></p>
+    <div class="dlg-act">
+      <button class="btn ghost" value="cancel">না, থাক</button>
+      <button class="btn danger" value="ok">হ্যাঁ, মুছুন</button>
+    </div>
+  </form>
+</dialog>
 
 <div id="toast" class="toast" role="status" hidden></div>
 
