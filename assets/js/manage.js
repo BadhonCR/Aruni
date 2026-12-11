@@ -1,26 +1,30 @@
-/* ব্যবস্থাপনা পেজ — মিল ও জ্বালানী ম্যানেজারের জমা-খরচের পূর্ণ ব্যবস্থাপনা
-   তারিখ সর্বত্র YYYY-MM-DD ফরম্যাটে দেখানো হয়।
-   edit/delete-এর জন্য Apps Script-কে _op: 'update'|'delete' সাপোর্ট করতে হবে। */
+/* =========================================================
+   ব্যবস্থাপনা পেজ — মিল ও জ্বালানী ম্যানেজারের জমা-খরচের পূর্ণ ব্যবস্থাপনা
+   সংশোধন (✏️) এবং মুছে ফেলা (🗑️) সাপোর্টেড।
+   তারিখ সর্বত্র YYYY-MM-DD (বছর-মাস-দিন) ফরম্যাটে দেখানো হয়।
+   ========================================================= */
 const $ = id => document.getElementById(id);
 const bn = n => Number(n || 0).toLocaleString('bn-BD', { maximumFractionDigits: 0 });
 const tk = n => '৳ ' + bn(n);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CACHE = 'aruni_dash_v4';
 
-// ---------- তারিখ ফরম্যাট: YYYY-MM-DD ----------
+// ---------- তারিখ ----------
 const fmtDay = s => String(s || '').slice(0, 10) || '—';
-const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+const todayStr = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+};
 
 // ---------- স্টেট ----------
 const state = {
   data: null,
   month: '',
-  manager: 'meal',       // 'meal' | 'fuel'
-  sub: { meal: 'dep', fuel: 'dep' }, // sub-tab per manager
-  edit: null             // { sheet, original } current edit
+  manager: 'meal',        // 'meal' | 'fuel'
+  sub: { meal: 'dep', fuel: 'dep' },
+  edit: null              // { sheet, original, _match }
 };
 
-// ---------- হেল্পার ----------
 const monthRows = (rows, M) => (rows || [])
   .filter(r => r && ymOf(r.date) === M)
   .sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -28,26 +32,33 @@ const monthRows = (rows, M) => (rows || [])
 function toast(text) {
   const t = $('toast');
   t.textContent = text; t.hidden = false;
-  clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 4500);
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => (t.hidden = true), 5000);
 }
 
-// ---------- লোড + রেন্ডার ----------
+// =========================================================
+//  লোড
+// =========================================================
 async function load() {
   const msg = $('msg');
   const cached = localStorage.getItem(CACHE);
   if (cached && !state.data) {
     try { apply(normalizeData(JSON.parse(cached).data)); } catch (e) {}
   }
-  if (!state.data) { msg.hidden = false; msg.className = 'msg'; msg.textContent = '⏳ তালিকা লোড হচ্ছে…'; }
+  if (!state.data) {
+    msg.hidden = false; msg.className = 'msg';
+    msg.textContent = '⏳ তালিকা লোড হচ্ছে…';
+  }
   try {
     const raw = await (await fetch(CONFIG.SCRIPT_URL)).json();
     const data = normalizeData(raw);
     try { localStorage.setItem(CACHE, JSON.stringify({ data: raw, time: Date.now() })); } catch (e) {}
     apply(data);
-    $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' + new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
+    $('sync').textContent = 'সর্বশেষ হালনাগাদ: ' +
+      new Date().toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' });
     return true;
   } catch (err) {
-    console.error(err);
+    console.error('[load] error', err);
     $('sync').textContent = state.data ? 'অফলাইন — আগের সংরক্ষিত হিসাব' : 'ডেটা আনা যায়নি';
     if (!state.data) {
       msg.hidden = false; msg.className = 'msg err';
@@ -71,7 +82,9 @@ function apply(data) {
   $('msg').hidden = true;
 }
 
-// ---------- সদস্য ড্রপডাউন ----------
+// =========================================================
+//  রেন্ডার
+// =========================================================
 function fillMemberSelects() {
   const members = state.data.members;
   const opt = m => `<option value="${esc(m.uid)}" data-name="${esc(m.name)}">${m.uid ? esc(m.uid) + ' — ' : ''}${esc(m.name)}${m.status === 'Left' ? ' (ছেড়েছেন)' : ''}</option>`;
@@ -90,12 +103,12 @@ function renderExpPicker() {
   if (box.dataset.key !== key) {
     box.dataset.key = key;
     box.innerHTML = members.filter(m => m.uid).map(m =>
-      `<label class="chk"><input type="checkbox" value="${esc(m.uid)}" checked> <span><span class="uid-tag">${esc(m.uid)}</span>${esc(m.name)}${m.status === 'Left' ? ' (ছেড়েছেন)' : ''}</span></label>`).join('');
+      `<label class="chk"><input type="checkbox" value="${esc(m.uid)}" checked> <span><span class="uid-tag">${esc(m.uid)}</span>${esc(m.name)}${m.status === 'Left' ? ' (ছেড়েছেন)' : ''}</span></label>`
+    ).join('');
   }
   box.hidden = $('fuel-exp-all').checked;
 }
 
-// ---------- রেন্ডার ----------
 function render() {
   fillMemberSelects();
   renderExpPicker();
@@ -152,11 +165,9 @@ function renderRecent() {
   monthRows(d.fuelExpense, state.month).forEach(r => items.push({
     date: r.date, cat: r.title, title: 'ফিক্সড খরচ', amount: r.amount, sign: '−', cls: 'exp'
   }));
-
   items.sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const top = items.slice(0, 8);
-  const ul = $('recent-list');
-  ul.innerHTML = top.length ? top.map(x => `
+  $('recent-list').innerHTML = top.length ? top.map(x => `
     <li>
       <span class="rec-main">
         <span class="rec-title">${esc(x.title)} <small>· ${esc(x.cat)}</small></span>
@@ -167,7 +178,6 @@ function renderRecent() {
     : '<li class="empty">এই মাসে এখনো কোনো কার্যক্রম নেই।</li>';
 }
 
-// ---------- তালিকা: মিল জমা ----------
 function renderMealDep() {
   const rows = monthRows(state.data.mealDeposits, state.month);
   $('meal-dep-total').textContent = tk(rows.reduce((s, r) => s + r.amount, 0));
@@ -180,16 +190,13 @@ function renderMealDep() {
         </span>
         <span class="cnt">${tk(r.amount)}</span>
         <span class="rec-actions">
-          <button type="button" class="rec-btn" title="সংশোধন" data-act="edit" data-sheet="mealDeposits" data-idx="${i}">
-            <svg class="ico"><use href="#i-edit"/></svg></button>
-          <button type="button" class="rec-btn del" title="মুছুন" data-act="del" data-sheet="mealDeposits" data-idx="${i}">
-            <svg class="ico"><use href="#i-trash"/></svg></button>
+          <button type="button" class="rec-btn" title="সংশোধন" data-act="edit" data-sheet="mealDeposits" data-idx="${i}"><svg class="ico"><use href="#i-edit"/></svg></button>
+          <button type="button" class="rec-btn del" title="মুছুন" data-act="del" data-sheet="mealDeposits" data-idx="${i}"><svg class="ico"><use href="#i-trash"/></svg></button>
         </span>
       </li>`).join('')
     : '<li class="empty">এই মাসে কোনো জমা নেই।</li>';
 }
 
-// ---------- তালিকা: বাজার ----------
 function renderMealBz() {
   const rows = monthRows(state.data.bazaar, state.month);
   $('meal-bz-total').textContent = tk(rows.reduce((s, r) => s + r.amount, 0));
@@ -202,16 +209,13 @@ function renderMealBz() {
         </span>
         <span class="cnt">${tk(r.amount)}</span>
         <span class="rec-actions">
-          <button type="button" class="rec-btn" title="সংশোধন" data-act="edit" data-sheet="bazaar" data-idx="${i}">
-            <svg class="ico"><use href="#i-edit"/></svg></button>
-          <button type="button" class="rec-btn del" title="মুছুন" data-act="del" data-sheet="bazaar" data-idx="${i}">
-            <svg class="ico"><use href="#i-trash"/></svg></button>
+          <button type="button" class="rec-btn" title="সংশোধন" data-act="edit" data-sheet="bazaar" data-idx="${i}"><svg class="ico"><use href="#i-edit"/></svg></button>
+          <button type="button" class="rec-btn del" title="মুছুন" data-act="del" data-sheet="bazaar" data-idx="${i}"><svg class="ico"><use href="#i-trash"/></svg></button>
         </span>
       </li>`).join('')
     : '<li class="empty">এই মাসে কোনো বাজার নেই।</li>';
 }
 
-// ---------- তালিকা: জ্বালানী জমা ----------
 function renderFuelDep() {
   const rows = monthRows(state.data.fuelDeposits, state.month);
   $('fuel-dep-total').textContent = tk(rows.reduce((s, r) => s + r.amount, 0));
@@ -224,16 +228,13 @@ function renderFuelDep() {
         </span>
         <span class="cnt">${tk(r.amount)}</span>
         <span class="rec-actions">
-          <button type="button" class="rec-btn" title="সংশোধন" data-act="edit" data-sheet="fuelDeposits" data-idx="${i}">
-            <svg class="ico"><use href="#i-edit"/></svg></button>
-          <button type="button" class="rec-btn del" title="মুছুন" data-act="del" data-sheet="fuelDeposits" data-idx="${i}">
-            <svg class="ico"><use href="#i-trash"/></svg></button>
+          <button type="button" class="rec-btn" title="সংশোধন" data-act="edit" data-sheet="fuelDeposits" data-idx="${i}"><svg class="ico"><use href="#i-edit"/></svg></button>
+          <button type="button" class="rec-btn del" title="মুছুন" data-act="del" data-sheet="fuelDeposits" data-idx="${i}"><svg class="ico"><use href="#i-trash"/></svg></button>
         </span>
       </li>`).join('')
     : '<li class="empty">এই মাসে কোনো জমা নেই।</li>';
 }
 
-// ---------- তালিকা: জ্বালানী খরচ ----------
 function renderFuelExp() {
   const rows = monthRows(state.data.fuelExpense, state.month);
   const members = state.data.members;
@@ -251,10 +252,8 @@ function renderFuelExp() {
           </span>
           <span class="cnt">${tk(r.amount)}</span>
           <span class="rec-actions">
-            <button type="button" class="rec-btn" title="সংশোধন" data-act="edit" data-sheet="fuelExpense" data-idx="${i}">
-              <svg class="ico"><use href="#i-edit"/></svg></button>
-            <button type="button" class="rec-btn del" title="মুছুন" data-act="del" data-sheet="fuelExpense" data-idx="${i}">
-              <svg class="ico"><use href="#i-trash"/></svg></button>
+            <button type="button" class="rec-btn" title="সংশোধন" data-act="edit" data-sheet="fuelExpense" data-idx="${i}"><svg class="ico"><use href="#i-edit"/></svg></button>
+            <button type="button" class="rec-btn del" title="মুছুন" data-act="del" data-sheet="fuelExpense" data-idx="${i}"><svg class="ico"><use href="#i-trash"/></svg></button>
           </span>
         </li>`;
       }).join('')
@@ -269,47 +268,67 @@ function renderDiag() {
   $('diag').innerHTML = warn.join('<br>');
 }
 
-// ---------- সার্ভার সেভ ----------
+// =========================================================
+//  সার্ভারে সেভ (add / update / delete)
+// =========================================================
 async function save(btn, payload, okText, after, check, expected) {
   const label = btn.innerHTML;
-  const rowsOf = d => (d && d[check]) || [];
-  const ym = ymOf(payload.date || payload._match?.date);
-  const before = state.data ? monthRows(rowsOf(state.data), ym).length : 0;
-  btn.disabled = true; btn.textContent = 'সেভ হচ্ছে…';
+  const listBefore = (state.data && state.data[check]) ? state.data[check].length : 0;
+
+  btn.disabled = true;
+  btn.textContent = 'সেভ হচ্ছে…';
+  console.log('[save] Sending:', payload);
+
   const result = await postMessData(payload);
-  btn.disabled = false; btn.innerHTML = label;
+
+  btn.disabled = false;
+  btn.innerHTML = label;
+  console.log('[save] Response:', result);
+
   if (!(result && result.status === 'success'))
     return toast('সেভ হয়নি' + (result && result.message ? ': ' + result.message : ''));
+
+  // সার্ভার নতুন কোডে চলছে কিনা যাচাই
+  if (result.codeVersion && result.codeVersion !== 'v2-edit-delete') {
+    toast('⚠ Code.gs পুরনো সংস্করণ চলছে — নতুন কোড Redeploy করুন।');
+  }
+
   after && after();
   const ok = await load();
-  if (ok && state.data) {
-    const afterN = monthRows(rowsOf(state.data), ym).length;
-    if (expected === 'add' && afterN <= before)
-      toast('⚠ সার্ভার "সফল" জানালেও শিটে নতুন সারি আসেনি। Apps Script-এর doPost দেখুন।');
-    else if (expected === 'delete' && afterN >= before)
-      toast('⚠ মুছে ফেলা হয়নি — Apps Script-এ _op: "delete" সাপোর্ট যোগ করুন।');
-    else
-      toast(okText);
-  } else toast(okText);
+  if (!ok || !state.data) return toast(okText);
+
+  const listAfter = (state.data[check] || []).length;
+  const delta = listAfter - listBefore;
+
+  if (expected === 'add' && delta < 1) {
+    toast('⚠ সার্ভার "সফল" বলেছে কিন্তু নতুন সারি শিটে আসেনি।');
+  } else if (expected === 'update' && delta !== 0) {
+    toast('⚠ আপডেট হয়নি! পুরনো ডেটা অপরিবর্তিত, নতুন সারি যোগ হয়েছে। Code.gs নতুন version হিসেবে Deploy করুন।');
+  } else if (expected === 'delete' && delta > -1) {
+    toast('⚠ মুছে ফেলা হয়নি — Code.gs নতুন version হিসেবে Deploy করুন।');
+  } else {
+    toast(okText);
+  }
 }
 
-// ---------- মোড টগল ----------
-function showManager(mgr) {
-  state.manager = mgr;
-  renderManagers();
-}
-function showSub(mgr, sub) {
-  state.sub[mgr] = sub;
-  renderManagers();
-}
-
-// ---------- এডিট মোড ----------
+// =========================================================
+//  এডিট মোড
+// =========================================================
 function openEdit(sheet, idx) {
   const rows = monthRows(state.data[sheet], state.month);
   const r = rows[idx];
   if (!r) return;
-  state.edit = { sheet, original: { ...r } };
-  const match = { date: fmtDay(r.date), amount: r.amount, uid: r.uid || '' };
+
+  // _match-এ রেকর্ড শনাক্ত করার সব তথ্য দিই
+  const match = {
+    date: fmtDay(r.date),
+    amount: r.amount,
+    uid: r.uid || '',
+    name: r.name || '',
+    shopper: r.shopper || '',
+    title: r.title || ''
+  };
+  state.edit = { sheet, original: { ...r }, _match: match };
 
   if (sheet === 'mealDeposits') {
     showManager('meal'); showSub('meal', 'dep');
@@ -345,7 +364,6 @@ function openEdit(sheet, idx) {
     $('fuel-exp-title-in').value = r.title;
     $('fuel-exp-amount').value = r.amount;
     $('fuel-exp-date').value = fmtDay(r.date);
-    // প্রযোজ্য সদস্য
     const ap = (r.applicable || []).slice();
     if (ap.length) {
       $('fuel-exp-all').checked = false;
@@ -360,15 +378,12 @@ function openEdit(sheet, idx) {
     $('fuel-exp-title').textContent = 'জ্বালানী ম্যানেজার: খরচ সংশোধন';
     $('fuel-exp-submit').innerHTML = '<svg class="ico"><use href="#i-edit"/></svg> সংশোধন সেভ করুন';
   }
-  state.edit._match = match;
+
   document.querySelector('main').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function cancelEdit() {
   state.edit = null;
-  ['meal-dep', 'meal-bz', 'fuel-dep', 'fuel-exp'].forEach(k => {
-    const b = $('edit-banner-' + (k === 'fuel-exp' ? 'fueldep' : k === 'fuel-exp' ? '' : k));
-  });
   $('edit-banner-dep').hidden = true;
   $('edit-banner-bz').hidden = true;
   $('edit-banner-fueldep').hidden = true;
@@ -378,6 +393,7 @@ function cancelEdit() {
   $('meal-bz-title').textContent = 'মিল ম্যানেজার: বাজার খরচ';
   $('fuel-dep-title').textContent = 'জ্বালানী ম্যানেজার: টাকা জমা';
   $('fuel-exp-title').textContent = 'জ্বালানী ম্যানেজার: খরচ যোগ';
+
   $('meal-dep-submit').innerHTML = '<svg class="ico"><use href="#i-plus"/></svg> জমা সেভ করুন';
   $('meal-bz-submit').innerHTML = '<svg class="ico"><use href="#i-plus"/></svg> বাজার সেভ করুন';
   $('fuel-dep-submit').innerHTML = '<svg class="ico"><use href="#i-plus"/></svg> জমা সেভ করুন';
@@ -391,30 +407,39 @@ function cancelEdit() {
   renderExpPicker();
 }
 
-// ---------- ডিলিট ----------
+// =========================================================
+//  ডিলিট
+// =========================================================
 async function deleteRecord(sheet, idx) {
   const rows = monthRows(state.data[sheet], state.month);
   const r = rows[idx];
   if (!r) return;
+
   const nameMap = { mealDeposits: 'মিল জমা', bazaar: 'বাজার', fuelDeposits: 'জ্বালানী জমা', fuelExpense: 'জ্বালানী খরচ' };
   if (!confirm(`আপনি কি নিশ্চিত — "${nameMap[sheet]}" রেকর্ডটি (${r.name || r.shopper || r.title} · ${tk(r.amount)} · ${fmtDay(r.date)}) মুছে ফেলতে চান?`)) return;
 
+  const match = {
+    date: fmtDay(r.date),
+    amount: r.amount,
+    uid: r.uid || '',
+    name: r.name || '',
+    shopper: r.shopper || '',
+    title: r.title || ''
+  };
+
   const payload = {
     sheet,
+    op: 'delete',
     _op: 'delete',
-    _match: {
-      date: fmtDay(r.date),
-      amount: r.amount,
-      uid: r.uid || '',
-      name: r.name || '',
-      shopper: r.shopper || '',
-      title: r.title || ''
-    }
+    match,
+    _match: match
   };
+
   const btn = document.activeElement;
   if (btn) btn.disabled = true;
   const result = await postMessData(payload);
   if (btn) btn.disabled = false;
+
   if (result && result.status === 'success') {
     toast('রেকর্ড মুছে ফেলা হয়েছে');
     await load();
@@ -423,72 +448,134 @@ async function deleteRecord(sheet, idx) {
   }
 }
 
-// =================== ফর্ম সাবমিট ===================
+// =========================================================
+//  ম্যানেজার/সাব-ট্যাব টগল
+// =========================================================
+function showManager(mgr) {
+  state.manager = mgr;
+  renderManagers();
+}
+function showSub(mgr, sub) {
+  state.sub[mgr] = sub;
+  renderManagers();
+}
 
-// মিল জমা
+// =========================================================
+//  ফর্ম সাবমিট — মিল জমা
+// =========================================================
 $('meal-dep-form').addEventListener('submit', e => {
   e.preventDefault();
-  const sel = $('meal-dep-member'), uid = sel.value, name = sel.selectedOptions[0]?.dataset.name || '';
-  const amount = parseFloat($('meal-dep-amount').value), date = $('meal-dep-date').value;
+  const sel = $('meal-dep-member');
+  const uid = sel.value;
+  const name = sel.selectedOptions[0]?.dataset.name || '';
+  const amount = parseFloat($('meal-dep-amount').value);
+  const date = $('meal-dep-date').value;
+
   if (!uid) return toast('সদস্য নির্বাচন করুন');
   if (!(amount > 0)) return toast('জমা ০ টাকার বেশি হতে হবে');
   if (!date) return toast('তারিখ দিন');
 
   const isEdit = state.edit && state.edit.sheet === 'mealDeposits';
-  const payload = {
-    sheet: 'MealDeposits',
-    uid, name, amount, date
-  };
+
+  const payload = { sheet: 'MealDeposits', uid, name, amount, date };
   if (isEdit) {
+    payload.op = 'update';
     payload._op = 'update';
+    payload.match = state.edit._match;
     payload._match = state.edit._match;
   }
-  save($('meal-dep-submit'), payload,
+
+  save(
+    $('meal-dep-submit'),
+    payload,
     isEdit ? `${name} — সংশোধন সেভ হয়েছে` : `${name}-এর ${tk(amount)} জমা সেভ হয়েছে`,
-    () => { cancelEdit(); }, 'mealDeposits', isEdit ? 'update' : 'add');
+    () => cancelEdit(),
+    'mealDeposits',
+    isEdit ? 'update' : 'add'
+  );
 });
 
-// বাজার
+// =========================================================
+//  ফর্ম সাবমিট — বাজার
+// =========================================================
 $('meal-bz-form').addEventListener('submit', e => {
   e.preventDefault();
-  const sel = $('meal-bz-shopper'), uid = sel.value, shopper = sel.selectedOptions[0]?.dataset.name || '';
+  const sel = $('meal-bz-shopper');
+  const uid = sel.value;
+  const shopper = sel.selectedOptions[0]?.dataset.name || '';
   const items = $('meal-bz-items').value.trim() || 'সর্বমোট';
-  const amount = parseFloat($('meal-bz-amount').value), date = $('meal-bz-date').value;
+  const amount = parseFloat($('meal-bz-amount').value);
+  const date = $('meal-bz-date').value;
+
   if (!uid) return toast('সদস্য নির্বাচন করুন');
   if (!(amount > 0)) return toast('খরচ ০ টাকার বেশি হতে হবে');
   if (!date) return toast('তারিখ দিন');
 
   const isEdit = state.edit && state.edit.sheet === 'bazaar';
+
   const payload = { sheet: 'Bazaar', uid, shopper, name: shopper, items, amount, date };
-  if (isEdit) { payload._op = 'update'; payload._match = state.edit._match; }
-  save($('meal-bz-submit'), payload,
+  if (isEdit) {
+    payload.op = 'update';
+    payload._op = 'update';
+    payload.match = state.edit._match;
+    payload._match = state.edit._match;
+  }
+
+  save(
+    $('meal-bz-submit'),
+    payload,
     isEdit ? `${shopper} — বাজার সংশোধন সেভ হয়েছে` : `${shopper}-এর ${tk(amount)} বাজার সেভ হয়েছে`,
-    () => { cancelEdit(); }, 'bazaar', isEdit ? 'update' : 'add');
+    () => cancelEdit(),
+    'bazaar',
+    isEdit ? 'update' : 'add'
+  );
 });
 
-// জ্বালানী জমা
+// =========================================================
+//  ফর্ম সাবমিট — জ্বালানী জমা
+// =========================================================
 $('fuel-dep-form').addEventListener('submit', e => {
   e.preventDefault();
-  const sel = $('fuel-dep-member'), uid = sel.value, name = sel.selectedOptions[0]?.dataset.name || '';
-  const amount = parseFloat($('fuel-dep-amount').value), date = $('fuel-dep-date').value;
+  const sel = $('fuel-dep-member');
+  const uid = sel.value;
+  const name = sel.selectedOptions[0]?.dataset.name || '';
+  const amount = parseFloat($('fuel-dep-amount').value);
+  const date = $('fuel-dep-date').value;
   const note = $('fuel-dep-note').value.trim();
+
   if (!uid) return toast('সদস্য নির্বাচন করুন');
   if (!(amount > 0)) return toast('টাকা ০ এর বেশি হতে হবে');
   if (!date) return toast('তারিখ দিন');
 
   const isEdit = state.edit && state.edit.sheet === 'fuelDeposits';
+
   const payload = { sheet: 'FuelDeposits', uid, name, amount, date, note };
-  if (isEdit) { payload._op = 'update'; payload._match = state.edit._match; }
-  save($('fuel-dep-submit'), payload,
+  if (isEdit) {
+    payload.op = 'update';
+    payload._op = 'update';
+    payload.match = state.edit._match;
+    payload._match = state.edit._match;
+  }
+
+  save(
+    $('fuel-dep-submit'),
+    payload,
     isEdit ? `${name} — জমা সংশোধন সেভ হয়েছে` : `${name}-এর ${tk(amount)} জ্বালানী জমা সেভ হয়েছে`,
-    () => { cancelEdit(); }, 'fuelDeposits', isEdit ? 'update' : 'add');
+    () => cancelEdit(),
+    'fuelDeposits',
+    isEdit ? 'update' : 'add'
+  );
 });
 
-// জ্বালানী খরচ
+// =========================================================
+//  ফর্ম সাবমিট — জ্বালানী খরচ
+// =========================================================
 $('fuel-exp-form').addEventListener('submit', e => {
   e.preventDefault();
   const title = $('fuel-exp-title-in').value.trim();
-  const amount = parseFloat($('fuel-exp-amount').value), date = $('fuel-exp-date').value;
+  const amount = parseFloat($('fuel-exp-amount').value);
+  const date = $('fuel-exp-date').value;
+
   if (!title) return toast('খরচের বিবরণ দিন');
   if (!(amount > 0)) return toast('খরচ ০ টাকার বেশি হতে হবে');
   if (!date) return toast('তারিখ দিন');
@@ -501,14 +588,28 @@ $('fuel-exp-form').addEventListener('submit', e => {
   }
 
   const isEdit = state.edit && state.edit.sheet === 'fuelExpense';
+
   const payload = { sheet: 'FuelExpense', date, title, amount, applicableMembers: applicable };
-  if (isEdit) { payload._op = 'update'; payload._match = state.edit._match; }
-  save($('fuel-exp-submit'), payload,
+  if (isEdit) {
+    payload.op = 'update';
+    payload._op = 'update';
+    payload.match = state.edit._match;
+    payload._match = state.edit._match;
+  }
+
+  save(
+    $('fuel-exp-submit'),
+    payload,
     isEdit ? `${title} — খরচ সংশোধন সেভ হয়েছে` : `${title} (${tk(amount)}) সেভ হয়েছে`,
-    () => { cancelEdit(); }, 'fuelExpense', isEdit ? 'update' : 'add');
+    () => cancelEdit(),
+    'fuelExpense',
+    isEdit ? 'update' : 'add'
+  );
 });
 
-// =================== ইভেন্ট ===================
+// =========================================================
+//  ইভেন্ট বাইন্ডিং
+// =========================================================
 $('month').addEventListener('change', e => {
   state.month = e.target.value;
   saveMonth(state.month);
@@ -533,7 +634,6 @@ $('fuel-exp-tags').addEventListener('click', e => {
 });
 $('fuel-exp-all').addEventListener('change', renderExpPicker);
 
-// edit/delete বাটন delegation
 ['meal-dep-list', 'meal-bz-list', 'fuel-dep-list', 'fuel-exp-list'].forEach(id => {
   $(id).addEventListener('click', e => {
     const btn = e.target.closest('.rec-btn');
@@ -544,11 +644,10 @@ $('fuel-exp-all').addEventListener('change', renderExpPicker);
   });
 });
 
-// cancel edit বাটনগুলো
 ['cancel-edit-dep', 'cancel-edit-bz', 'cancel-edit-fueldep', 'cancel-edit-fuelexp'].forEach(id =>
   $(id).addEventListener('click', cancelEdit));
 
-// অ্যাডমিন স্টেট — রেকর্ড অ্যাকশন দেখানো/লুকানো
+// অ্যাডমিন বাটন — লগইন হলে এডিট/ডিলিট বাটন দেখাবে
 function syncAdmin() {
   const isAdmin = $('admin-toggle-btn')?.classList.contains('unlocked');
   document.body.classList.toggle('is-admin', !!isAdmin);
@@ -559,8 +658,12 @@ if (adminBtn) {
   new MutationObserver(syncAdmin).observe(adminBtn, { attributes: true, attributeFilter: ['class'] });
 }
 
-// ইনিশিয়ালাইজ
+// =========================================================
+//  ইনিশিয়ালাইজ
+// =========================================================
 document.addEventListener('DOMContentLoaded', () => {
-  ['meal-dep-date', 'meal-bz-date', 'fuel-dep-date', 'fuel-exp-date'].forEach(id => $(id).value = todayStr());
+  ['meal-dep-date', 'meal-bz-date', 'fuel-dep-date', 'fuel-exp-date'].forEach(id => {
+    $(id).value = todayStr();
+  });
   load();
 });
