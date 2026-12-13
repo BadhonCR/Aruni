@@ -4,6 +4,8 @@
 // শিট ↔ কী: Members, MealDeposits, Bazaar, Meals, FuelDeposits, FuelExpense
 
 const NFC = s => String(s ?? '').normalize('NFC').trim();
+// নামের তুলনার চাবি: বাংলা স্বরচিহ্ন ভুলে দুবার টাইপ হলে (যেমন 'সুুজন') একটি ধরা হয়
+const nkey = s => NFC(s).replace(/([\u09BE-\u09CC])\1+/g, '$1');
 const pad0 = n => String(n).padStart(2, '0');
 
 // যেকোনো তারিখ (yyyy-MM-dd বা ISO) → 'yyyy-MM-dd', না বুঝলে ''
@@ -49,11 +51,11 @@ function normalizeData(raw) {
 
   // UID ফাঁকা থাকলে নাম মিলিয়ে UID বসানো (Bazaar ও Meals শিটে UID খালি থাকলেও হিসাব মিলবে)
   const byName = {};
-  members.forEach(m => { if (m.uid) byName[NFC(m.name)] = m.uid; });
+  members.forEach(m => { if (m.uid) byName[nkey(m.name)] = m.uid; });
   const nameOfUid = Object.fromEntries(members.map(m => [m.uid, m.name]));
   const who = (r, nameKey) => {
     const name = NFC(fld(r, nameKey));
-    const uid = NFC(fld(r, 'UID')) || byName[name] || '';
+    const uid = NFC(fld(r, 'UID')) || byName[nkey(name)] || '';
     return { uid, name: name || nameOfUid[uid] || '' };
   };
 
@@ -65,8 +67,14 @@ function normalizeData(raw) {
     return { date: toYmd(fld(r, 'Date')), uid: w.uid, shopper: w.name, items: NFC(fld(r, 'Items')), amount: n(fld(r, 'Amount')), _r: r };
   }).filter(r => r.date || r.amount);
 
-  const meals = rows('meals').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), count: n(fld(r, 'MealCount')) }))
+  // একই তারিখে একই সদস্যের একাধিক সারি থাকলে (UID ফাঁকা পুরনো সারি + UID সহ নতুন সারি) শেষেরটিই ধরা হয়,
+  // কারণ মিল সেভ করলে সেই তারিখের সব সারি নতুন করে লেখা হয়। তাই দ্বিগুণ গোনা হয় না।
+  const mealRows = rows('meals').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), count: n(fld(r, 'MealCount')) }))
     .filter(r => r.date && (r.uid || r.name));
+  const mealMap = new Map();
+  mealRows.forEach(r => mealMap.set(r.date + '|' + (r.uid || nkey(r.name)), r));
+  const meals = [...mealMap.values()];
+  const dupMeals = mealRows.length - meals.length;
 
   const fuelDeposits = rows('fuelDeposits').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), amount: n(fld(r, 'Amount')), note: NFC(fld(r, 'Note')), _r: r }))
     .filter(r => r.amount && (r.uid || r.name));
@@ -80,7 +88,7 @@ function normalizeData(raw) {
     _r: r
   })).filter(r => r.title || r.amount);
 
-  return { members, mealDeposits, bazaar, meals, fuelDeposits, fuelExpense, missing, codeVersion: String(raw.codeVersion || '') };
+  return { members, mealDeposits, bazaar, meals, dupMeals, fuelDeposits, fuelExpense, missing, codeVersion: String(raw.codeVersion || '') };
 }
 
 // একটি খরচ কাদের মধ্যে ভাগ হবে (UID তালিকা)।
