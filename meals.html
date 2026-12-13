@@ -78,6 +78,7 @@
   </section>
 
   <div id="msg" class="msg" role="status" aria-live="polite">⏳ মিলের হিসাব লোড হচ্ছে…</div>
+  <div id="dupnote" class="msg" hidden></div>
 
   <div class="duo">
     <section class="panel meal" aria-labelledby="t-sum">
@@ -95,6 +96,16 @@
       <ul id="history" class="lst scroll"></ul>
     </section>
   </div>
+
+  <section class="panel meal mtx-panel" aria-labelledby="t-mtx">
+    <header class="ph">
+      <h2 id="t-mtx">দিন অনুযায়ী সবার মিল</h2>
+      <p>কার কোন দিন কয়টি মিল হয়েছে (ডানে সরিয়ে সব দিন দেখুন)</p>
+      <div class="tools"><button id="export-matrix" class="btn ghost sm" type="button">⬇️ CSV</button></div>
+    </header>
+    <div id="matrix" class="mtx-wrap" tabindex="0" aria-label="দিনভিত্তিক মিলের ছক"></div>
+    <p class="mtx-note">– মানে ওই দিন কোনো মিল এন্ট্রি হয়নি &nbsp;·&nbsp; ০ মানে ওই সদস্য খাননি &nbsp;·&nbsp; সোনালি কলাম শুক্রবার</p>
+  </section>
 </main>
 
 <div id="toast" class="toast" role="status" hidden></div>
