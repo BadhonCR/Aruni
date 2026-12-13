@@ -29,12 +29,24 @@ const monthRows = (rows, M) => (rows || [])
   .filter(r => r && ymOf(r.date) === M)
   .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
-function toast(text) {
+function toast(text, action) {
   const t = $('toast');
   t.textContent = text; t.hidden = false;
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'toast-act'; b.textContent = action.label;
+    b.onclick = () => { t.hidden = true; clearTimeout(toast._t); action.run(); };
+    t.append(' ', b);
+  }
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => (t.hidden = true), 5000);
+  toast._t = setTimeout(() => (t.hidden = true), action ? 10000 : 5000);
 }
+
+// ক্লায়েন্টের কী → শিটের আসল নাম (সার্ভার শিটের নাম ধরে খোঁজে)
+const SHEET_NAME = { mealDeposits: 'MealDeposits', bazaar: 'Bazaar', fuelDeposits: 'FuelDeposits', fuelExpense: 'FuelExpense' };
+// Apps Script-এর ন্যূনতম সংস্করণ (v3.2+ লাগবে: সারি-নম্বর সহ সংশোধন/মোছা)
+const OK_VERSION = /^v(3\.([2-9]|\d{2,})|[4-9])/;
+const needAdmin = () => isAdmin() ? false : (toast('🔒 এটি করতে আগে Admin হিসেবে লগইন করুন'), true);
 
 // =========================================================
 //  লোড
@@ -184,7 +196,7 @@ function renderRecent() {
 
 function renderMealDep() {
   const rows = monthRows(state.data.mealDeposits, state.month);
-  $('meal-dep-total').textContent = tk(rows.reduce((s, r) => s + r.amount, 0));
+  $('meal-dep-total').innerHTML = tk(rows.reduce((s, r) => s + r.amount, 0)) + `<small class="dsum">${depSummary(rows)}</small>`;
   $('meal-dep-list').innerHTML = rows.length
     ? rows.map((r, i) => `
       <li>
@@ -222,7 +234,7 @@ function renderMealBz() {
 
 function renderFuelDep() {
   const rows = monthRows(state.data.fuelDeposits, state.month);
-  $('fuel-dep-total').textContent = tk(rows.reduce((s, r) => s + r.amount, 0));
+  $('fuel-dep-total').innerHTML = tk(rows.reduce((s, r) => s + r.amount, 0)) + `<small class="dsum">${depSummary(rows)}</small>`;
   $('fuel-dep-list').innerHTML = rows.length
     ? rows.map((r, i) => `
       <li>
@@ -268,7 +280,7 @@ function renderDiag() {
   const warn = [];
   const names = { mealDeposits: 'MealDeposits', fuelDeposits: 'FuelDeposits', fuelExpense: 'FuelExpense', bazaar: 'Bazaar', meals: 'Meals', members: 'Members' };
   (state.data.missing || []).forEach(k => warn.push(`সার্ভার থেকে <b>${names[k] || k}</b> ডেটা আসছে না।`));
-  if (!/^v3/.test(state.data.codeVersion || '')) warn.push('⚠ Google Apps Script পুরনো সংস্করণে চলছে, তাই সংশোধন/মুছে ফেলা কাজ নাও করতে পারে। নতুন Code.js পেস্ট করে <b>Deploy → Manage deployments → Edit → New version</b> দিন।');
+  if (!OK_VERSION.test(state.data.codeVersion || '')) warn.push('⚠ Google Apps Script পুরনো সংস্করণে চলছে (' + esc(state.data.codeVersion || 'অজানা') + ')। সংশোধন/মুছে ফেলা ঠিকমতো কাজ নাও করতে পারে। নতুন Code.js পেস্ট করে <b>Deploy → Manage deployments → Edit → New version</b> দিন।');
   $('diag').hidden = !warn.length;
   $('diag').innerHTML = warn.join('<br>');
 }
@@ -294,7 +306,7 @@ async function save(btn, payload, okText, after, check, expected) {
     return toast('সেভ হয়নি' + (result && result.message ? ': ' + result.message : ''));
 
   // সার্ভার নতুন কোডে চলছে কিনা যাচাই
-  if (result.codeVersion && !/^v3/.test(result.codeVersion)) {
+  if (result.codeVersion && !OK_VERSION.test(result.codeVersion)) {
     toast('⚠ Apps Script পুরনো সংস্করণে চলছে — নতুন Code.js Deploy করুন।');
   }
 
@@ -320,6 +332,7 @@ async function save(btn, payload, okText, after, check, expected) {
 //  এডিট মোড
 // =========================================================
 function openEdit(sheet, idx) {
+  if (needAdmin()) return;
   const rows = monthRows(state.data[sheet], state.month);
   const r = rows[idx];
   if (!r) return;
@@ -410,7 +423,8 @@ function cancelEdit() {
 // =========================================================
 //  ডিলিট
 // =========================================================
-async function deleteRecord(sheet, idx) {
+async function deleteRecord(sheet, idx, btn) {
+  if (needAdmin()) return;
   const rows = monthRows(state.data[sheet], state.month);
   const r = rows[idx];
   if (!r) return;
@@ -419,26 +433,34 @@ async function deleteRecord(sheet, idx) {
   if (!(await askConfirm(`আপনি কি নিশ্চিত — "${nameMap[sheet]}" রেকর্ডটি (${r.name || r.shopper || r.title} · ${tk(r.amount)} · ${fmtDay(r.date)}) মুছে ফেলতে চান?`))) return;
 
   const match = matchOf(r);
+  // বাগ ফিক্স: সার্ভার শিটের আসল নাম (যেমন MealDeposits) চায়, ক্লায়েন্টের কী (mealDeposits) নয়
+  const payload = { sheet: SHEET_NAME[sheet], op: 'delete', _op: 'delete', match, _match: match };
 
-  const payload = {
-    sheet,
-    op: 'delete',
-    _op: 'delete',
-    match,
-    _match: match
-  };
-
-  const btn = document.activeElement;
   if (btn) btn.disabled = true;
+  const before = (state.data[sheet] || []).length;
   const result = await postMessData(payload);
   if (btn) btn.disabled = false;
 
-  if (result && result.status === 'success') {
-    toast('রেকর্ড মুছে ফেলা হয়েছে');
-    await load();
-  } else {
-    toast('মুছতে সমস্যা: ' + (result && result.message ? result.message : 'API সাপোর্ট নেই'));
-  }
+  if (!(result && result.status === 'success'))
+    return toast('মুছতে সমস্যা: ' + (result && result.message ? result.message : 'সার্ভারের সাথে যোগাযোগ হয়নি'));
+
+  const ok = await load();
+  if (ok && (state.data[sheet] || []).length >= before)
+    return toast('⚠ সার্ভার "সফল" বলেছে কিন্তু সারি কমেনি — নতুন Code.js Deploy (New version) করুন।');
+  // মুছে ফেলা রেকর্ড ১০ সেকেন্ডের মধ্যে ফিরিয়ে আনা যাবে
+  toast('রেকর্ড মুছে ফেলা হয়েছে', { label: '↩️ ফিরিয়ে আনুন', run: () => restoreRecord(sheet, r, match) });
+}
+
+// মুছে ফেলা রেকর্ড আবার যোগ (শিটের শেষে যাবে)
+async function restoreRecord(sheet, r, m) {
+  const p = { sheet: SHEET_NAME[sheet], date: fmtDay(r.date), amount: r.amount };
+  if (sheet === 'mealDeposits') Object.assign(p, { uid: m.uid, name: m.name || r.name });
+  if (sheet === 'fuelDeposits') Object.assign(p, { uid: m.uid, name: m.name || r.name, note: r.note || '' });
+  if (sheet === 'bazaar') Object.assign(p, { uid: m.uid, shopper: m.shopper || r.shopper, items: r.items || 'সর্বমোট' });
+  if (sheet === 'fuelExpense') Object.assign(p, { title: r.title, applicableMembers: (r.applicable || []).join(', ') });
+  const res = await postMessData(p);
+  if (res && res.status === 'success') { await load(); toast('✅ রেকর্ডটি ফিরিয়ে আনা হয়েছে'); }
+  else toast('ফিরিয়ে আনা যায়নি: ' + (res && res.message ? res.message : ''));
 }
 
 // =========================================================
@@ -633,7 +655,7 @@ $('fuel-exp-all').addEventListener('change', renderExpPicker);
     if (!btn) return;
     const sheet = btn.dataset.sheet, idx = Number(btn.dataset.idx);
     if (btn.dataset.act === 'edit') openEdit(sheet, idx);
-    else if (btn.dataset.act === 'del') deleteRecord(sheet, idx);
+    else if (btn.dataset.act === 'del') deleteRecord(sheet, idx, btn);
   });
 });
 
@@ -643,7 +665,7 @@ $('fuel-exp-all').addEventListener('change', renderExpPicker);
 // ---------- সহায়ক: রেকর্ড শনাক্তকরণ (শিটের কাঁচা মান দিয়ে, যাতে সার্ভারে হুবহু মিলে) ----------
 function matchOf(r) {
   const w = r._r || {}, g = k => String(w[k] ?? '');
-  return { date: fmtDay(r.date), amount: Number(w.Amount) || r.amount, uid: g('UID'), name: g('MemberName'), shopper: g('Shopper'), title: g('Title') };
+  return { row: Number(w._row) || 0, date: fmtDay(r.date), amount: Number(w.Amount) || r.amount, uid: g('UID'), name: g('MemberName'), shopper: g('Shopper'), title: g('Title') };
 }
 // ---------- মুছে ফেলার নিশ্চিতকরণ ডায়ালগ ----------
 function askConfirm(text) {
@@ -688,3 +710,31 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   load();
 });
+
+// =========================================================
+//  নতুন ফিচার: এই মাসের তালিকা CSV (Excel-এ খোলে) হিসেবে ডাউনলোড
+// =========================================================
+function exportCsv() {
+  if (!state.data) return toast('আগে ডেটা লোড হতে দিন');
+  const d = state.data, M = state.month, out = [['ধরন', 'তারিখ', 'নাম/বিবরণ', 'বিস্তারিত', 'টাকা']];
+  monthRows(d.mealDeposits, M).forEach(r => out.push(['মিল জমা', r.date, r.name, r.uid, r.amount]));
+  monthRows(d.bazaar, M).forEach(r => out.push(['বাজার খরচ', r.date, r.shopper || r.name, r.items, r.amount]));
+  monthRows(d.fuelDeposits, M).forEach(r => out.push(['জ্বালানী জমা', r.date, r.name, r.note || r.uid, r.amount]));
+  monthRows(d.fuelExpense, M).forEach(r => out.push(['জ্বালানী খরচ', r.date, r.title, '', r.amount]));
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const blob = new Blob(['\ufeff' + out.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `aruni-${M}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('export-csv').addEventListener('click', exportCsv);
+
+// জমার তালিকায় সদস্যভিত্তিক সারাংশ (কতজন, কার সর্বোচ্চ) — হেডারের লাইনে
+function depSummary(rows) {
+  if (!rows.length) return '';
+  const by = {};
+  rows.forEach(r => { const k = r.name || r.uid; by[k] = (by[k] || 0) + r.amount; });
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  return ` · ${bn(Object.keys(by).length)} জন · সর্বোচ্চ ${esc(top[0])} ${tk(top[1])}`;
+}
