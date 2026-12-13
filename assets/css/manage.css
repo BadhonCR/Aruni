@@ -137,3 +137,8 @@ body.is-admin .need-admin{display:none}
 .dlg h3{font-size:1.1rem;margin-bottom:6px}.dlg p{color:var(--mut);font-size:.92rem;margin-bottom:16px}
 .dlg-act{display:flex;gap:10px;justify-content:flex-end}
 .panel.meal .ph,.panel.fuel .ph{border-bottom:1px solid var(--line);margin-bottom:6px}
+
+/* ===== v3: টোস্টে বাটন (ফিরিয়ে আনুন) ও জমার সারাংশ ===== */
+.toast-act{margin-left:10px;border:0;border-radius:8px;padding:6px 12px;background:#fff;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.dsum{display:block;font-weight:500;color:var(--mut);margin-top:2px}
+#refresh,#export-csv{margin:0 8px 8px 0}
