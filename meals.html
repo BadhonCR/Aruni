@@ -7,6 +7,7 @@
   <meta name="description" content="অরুণি ছাত্রাবাসের প্রতিদিনের মিলের হিসাব">
   <title>মিলের হিসাব | অরুণি ছাত্রাবাস</title>
   <link rel="stylesheet" href="assets/css/pro.css">
+  <link rel="stylesheet" href="assets/css/meals.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -45,6 +46,7 @@
       <div><dt>মোট মিল</dt><dd id="k-total">—</dd></div>
       <div><dt>মিলের দিন</dt><dd id="k-days">—</dd></div>
       <div><dt>দিনে গড় মিল</dt><dd id="k-avg">—</dd></div>
+      <div><dt>মিল রেট (বাজার ÷ মিল)</dt><dd id="k-rate">—</dd></div>
     </dl>
   </div>
 </section>
@@ -56,10 +58,17 @@
     <form id="meals-bulk-form">
       <div class="mtools">
         <div class="fld"><label for="meal-date">তারিখ</label><input type="date" id="meal-date" required></div>
+        <div class="dnav">
+          <button type="button" class="btn ghost" id="d-prev" aria-label="আগের দিন">◀</button>
+          <button type="button" class="btn ghost" id="d-today">আজ</button>
+          <button type="button" class="btn ghost" id="d-next" aria-label="পরের দিন">▶</button>
+        </div>
+        <button type="button" class="btn ghost" id="copy-prev">আগের দিনের মতো</button>
         <button type="button" class="btn ghost" id="all4">সবার ৪</button>
         <button type="button" class="btn ghost" id="all0">সবার ০</button>
       </div>
       <p id="edit-notice" class="editn" hidden>এই তারিখের মিল আগে থেকেই এন্ট্রি করা আছে। বদলে সেভ করলে আপডেট হবে।</p>
+      <input type="search" id="mfilter" class="mfilter" placeholder="🔎 সদস্য খুঁজুন…" aria-label="ফর্মে সদস্য খুঁজুন" autocomplete="off">
       <div id="meal-entry-list" class="mgrid"></div>
       <div class="savebar">
         <span>মোট মিল: <b id="today-meal-sum">০</b></span>
