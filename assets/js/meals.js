@@ -130,7 +130,10 @@ function apply(data) {
   $('k-avg').textContent = bn(days ? total / days : 0);
   $('grand-total-meals').textContent = bn(total);
 
+  $('dupnote').hidden = !data.dupMeals;
+  $('dupnote').textContent = data.dupMeals ? `ℹ️ Meals শিটে ${bn(data.dupMeals)}টি ডুপ্লিকেট সারি আছে (একই দিনে একই সদস্য দুবার)। হিসাবে একবারই গোনা হয়েছে। সেই তারিখের মিল একবার সেভ করলে শিটও পরিষ্কার হয়ে যাবে।` : '';
   renderSummary();
+  renderMatrix();
 
   const sel = $('filter-meal-member'), cur = sel.value;
   sel.innerHTML = '<option value="ALL">সকল সদস্য</option>' + members.map(m => `<option value="${esc(m.uid || m.name)}">${m.uid ? esc(m.uid) + ' - ' : ''}${esc(m.name)}</option>`).join('');
@@ -140,6 +143,49 @@ function apply(data) {
   populate();
   renderHistory();
   $('msg').hidden = true;
+}
+
+// =========================================================
+//  দিনভিত্তিক ছক: সারিতে সদস্য, কলামে মাসের প্রতিটি দিন, ঘরে মিল সংখ্যা
+// =========================================================
+function matrixData() {
+  const [y, m] = MONTH.split('-').map(Number), n = new Date(y, m, 0).getDate();
+  const days = Array.from({ length: n }, (_, i) => MONTH + '-' + String(i + 1).padStart(2, '0'));
+  const vm = meals.filter(r => r.d.slice(0, 7) === MONTH);
+  const recorded = new Set(vm.map(r => r.d));
+  const rows = members.map(m => {
+    const cells = {};
+    vm.filter(r => (r.uid && r.uid === m.uid) || (!r.uid && r.n === m.name)).forEach(r => { cells[r.d] = (cells[r.d] || 0) + r.c; });
+    return { m, cells, total: Object.values(cells).reduce((a, b) => a + b, 0) };
+  }).filter(x => x.total || activeIn(x.m, MONTH));
+  // সদস্য তালিকায় যাদের মেলানো যায়নি (নাম/UID ভিন্ন) তাদের মিল আলাদা সারিতে, যাতে মোট মিলে যায়
+  const other = {};
+  vm.filter(r => !members.some(m => (r.uid && r.uid === m.uid) || (!r.uid && r.n === m.name))).forEach(r => { other[r.d] = (other[r.d] || 0) + r.c; });
+  const ot = Object.values(other).reduce((a, b) => a + b, 0);
+  if (ot) rows.push({ m: { uid: '?', name: 'অন্যান্য (তালিকায় নেই)' }, cells: other, total: ot });
+  return { days, recorded, rows };
+}
+
+function renderMatrix() {
+  const { days, recorded, rows } = matrixData();
+  const wd = d => new Date(d + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'short' });
+  const head = days.map(d => `<th class="${recorded.has(d) ? '' : 'nod'}${new Date(d + 'T00:00:00').getDay() === 5 ? ' fri' : ''}" data-day="${d}" title="${fmtDate(d)}">${bn(+d.slice(8))}<small>${wd(d)}</small></th>`).join('');
+  const colSum = d => rows.reduce((s, x) => s + (x.cells[d] || 0), 0);
+  $('matrix').innerHTML = rows.length ? `<table class="mtx">
+    <thead><tr><th class="sticky">সদস্য</th>${head}<th class="tot">মোট</th></tr></thead>
+    <tbody>${rows.map(x => `<tr><th class="sticky"><span class="uid-tag">${esc(x.m.uid)}</span>${esc(x.m.name)}</th>${days.map(d =>
+      !recorded.has(d) ? '<td class="nod">–</td>' : `<td class="${x.cells[d] ? 'v' : 'z'}">${x.cells[d] ? bn(x.cells[d]) : '০'}</td>`).join('')}<td class="tot">${bn(x.total)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><th class="sticky">দিনের মোট</th>${days.map(d => `<td>${recorded.has(d) ? bn(colSum(d)) : '–'}</td>`).join('')}<td class="tot">${bn(rows.reduce((s, x) => s + x.total, 0))}</td></tr></tfoot>
+  </table>` : '<p class="empty">এই মাসের কোনো তথ্য নেই।</p>';
+}
+
+function exportMatrixCsv() {
+  const { days, recorded, rows } = matrixData();
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const out = [['UID', 'নাম', ...days.map(d => +d.slice(8)), 'মোট'], ...rows.map(x => [x.m.uid, x.m.name, ...days.map(d => recorded.has(d) ? (x.cells[d] || 0) : ''), x.total])];
+  const blob = new Blob(['\ufeff' + out.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `aruni-meals-${MONTH}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 function renderHistory() {
@@ -205,6 +251,14 @@ $('copy-prev').addEventListener('click', () => {
   sumToday(); toast(fmtDate(prev) + '-এর মিল বসানো হয়েছে, সেভ করুন');
 });
 $('mfilter').addEventListener('input', filterForm);
+$('export-matrix').addEventListener('click', exportMatrixCsv);
+// ছকের দিনের শিরোনামে চাপলে (Admin) ওই দিনের মিল ফর্মে খুলবে
+$('matrix').addEventListener('click', e => {
+  const th = e.target.closest('th[data-day]');
+  if (!th || !isAdmin()) return;
+  $('meal-date').value = th.dataset.day; populate();
+  $('meal-form-card').scrollIntoView({ behavior: 'smooth' });
+});
 $('filter-meal-member').addEventListener('change', renderHistory);
 $('refresh').addEventListener('click', load);
 $('month').addEventListener('change', e => { MONTH = e.target.value; saveMonth(MONTH); if (ALL) apply(ALL); });
