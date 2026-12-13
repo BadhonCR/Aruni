@@ -1,0 +1,37 @@
+/* ===== মিল পাতা: নতুন উপাদান ===== */
+.dnav{display:inline-flex;gap:6px;align-items:flex-end}
+.mtools{flex-wrap:wrap;gap:8px}
+.mfilter{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:4px 0 10px;background:#fff;min-height:44px}
+.mfilter:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(11,107,90,.18)}
+.mrow[hidden]{display:none!important}
+#summary li .who small .pos{color:var(--pos)}
+#summary li .who small .neg{color:var(--neg)}
+#history li{flex-wrap:wrap}
+.dtoggle{cursor:pointer}
+.dchips{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 4px}
+.dchips[hidden]{display:none}
+.chip{background:var(--meal-bg);border-radius:999px;padding:4px 10px;font-size:.82rem}
+.chip b{margin-left:4px;color:var(--brand)}
+@media (max-width:760px){.dnav .btn,#copy-prev{min-height:42px}}
+
+/* ===== দিনভিত্তিক ছক ===== */
+.mtx-panel{margin-top:18px}
+.mtx-wrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:12px;background:#fff}
+.mtx{border-collapse:separate;border-spacing:0;font-size:.85rem;min-width:100%}
+.mtx th,.mtx td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid #eef3f1;white-space:nowrap;min-width:38px}
+.mtx thead th{position:sticky;top:0;background:var(--ink);color:#fff;z-index:2;font-weight:600;cursor:default}
+body.is-admin .mtx thead th[data-day]{cursor:pointer}
+.mtx thead th small{display:block;font-weight:400;opacity:.75;font-size:.7rem}
+.mtx thead th.fri{background:#8a5a12}
+.mtx .sticky{position:sticky;left:0;text-align:left;background:#f4f8f7;color:var(--tx);z-index:1;min-width:150px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.mtx thead .sticky{background:var(--ink);color:#fff;z-index:3}
+.mtx td.v{font-weight:700;color:var(--brand);background:var(--meal-bg)}
+.mtx td.z{color:#b45a4d}
+.mtx td.nod,.mtx th.nod{color:#a9b6b3;background:#fafcfb}
+.mtx thead th.nod{background:#2c4a46;color:#9fb4b0}
+.mtx .tot{position:sticky;right:0;background:#fff7e8;font-weight:700;color:var(--fuel)}
+.mtx thead .tot{background:var(--dawn);color:var(--ink)}
+.mtx tfoot td,.mtx tfoot th{position:sticky;bottom:0;background:#eaf3f0;font-weight:700;border-top:2px solid var(--line)}
+.mtx tfoot .tot{background:#ffe8bd}
+.mtx-note{font-size:.78rem;color:var(--mut);margin-top:8px}
+.mtx-panel .ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
