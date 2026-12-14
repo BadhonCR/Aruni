@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>বাজারের রশিদ — অরুণি ছাত্রাবাস, রংপুর</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0e2f2b;--brand:#0b6b5a;--dawn:#f2a33a;--bg:#f1f5f4;--line:#dce5e2;--mut:#5d6e6a;--neg:#c0392b;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hind Siliguri",system-ui,sans-serif;background:var(--bg);color:#12201e;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:16px;display:grid;gap:18px}
+@media(min-width:960px){.wrap{grid-template-columns:minmax(0,1fr) 580px;align-items:start}.preview{position:sticky;top:12px}}
+h1{margin:0 0 2px;font-size:1.35rem}.sub{margin:0;color:var(--mut);font-size:.9rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(14,47,43,.05)}
+.card h2{margin:0 0 10px;font-size:1.05rem;color:var(--brand)}
+.grid{display:grid;gap:12px}@media(min-width:560px){.grid.two{grid-template-columns:1fr 1fr}}
+label{display:block;font-size:.85rem;font-weight:600;margin-bottom:4px}
+input,select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(11,107,90,.2)}
+.day{display:inline-block;margin-top:4px;font-weight:700;color:var(--brand)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#f7faf9;border-radius:999px;padding:7px 13px;font:inherit;cursor:pointer;min-height:38px}
+.chip:hover{border-color:var(--brand)}.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.chip.own{border-style:dashed;color:var(--brand);font-weight:600}
+.rows{display:grid;gap:10px;margin-top:14px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr 44px;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fbfdfc}
+.row .n{grid-column:1/4}.row .x{grid-column:4;grid-row:1}
+@media(min-width:560px){.row{grid-template-columns:1.6fr .8fr .9fr .9fr 44px}.row .n{grid-column:auto}.row .x{grid-column:auto;grid-row:auto}}
+.x{border:0;background:#fdecea;color:var(--neg);border-radius:10px;cursor:pointer;font-size:1.1rem}
+.total-line{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 14px;background:var(--ink);color:#fff;border-radius:12px;font-weight:700}
+.total-line b{color:var(--dawn);font-size:1.3rem}
+.dl{display:grid;gap:10px;grid-template-columns:1fr}@media(min-width:560px){.dl{grid-template-columns:150px 1fr 1fr}}
+.btn{min-height:46px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;background:var(--brand);color:#fff;padding:0 16px}
+.btn.alt{background:#fff;color:var(--brand);border:1px solid var(--brand)}.btn:disabled{opacity:.6}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:.9rem;z-index:9;max-width:90vw;text-align:center}
+.toast[hidden]{display:none}
+.hint{font-size:.8rem;color:var(--mut);margin:8px 0 0}
+
+/* ===== রশিদ (এই অংশটিই ছবি হয়ে ডাউনলোড হয়) ===== */
+.receipt{background:#fff;width:100%;max-width:580px;border-radius:14px;overflow:hidden;border:1px solid var(--line);font-family:"Hind Siliguri",system-ui,sans-serif;color:#12201e}
+.r-head{background:linear-gradient(135deg,#0e2f2b,#14453f);color:#fff;padding:18px 20px;display:flex;gap:14px;align-items:center;border-bottom:4px solid var(--dawn)}
+.r-logo{width:52px;height:52px;border-radius:50%;background:var(--dawn);color:var(--ink);display:grid;place-items:center;font-size:1.7rem;font-weight:700;flex:none}
+.r-head h3{margin:0;font-size:1.4rem;line-height:1.2}.r-head p{margin:0;opacity:.8;font-size:.85rem}
+.r-title{text-align:center;margin:14px 0 4px;font-weight:700;font-size:1.05rem;letter-spacing:.3px}
+.r-title span{display:inline-block;padding:4px 18px;border:2px solid var(--brand);color:var(--brand);border-radius:999px}
+.r-meta{padding:8px 20px 4px;display:grid;gap:6px;font-size:.95rem}
+.r-meta div{display:flex;gap:8px;border-bottom:1px dotted #b9c7c3;padding-bottom:4px}
+.r-meta span{color:var(--mut);min-width:96px}.r-meta b{font-weight:600}
+.r-table{width:calc(100% - 40px);margin:10px 20px;border-collapse:collapse;font-size:.95rem}
+.r-table th{background:#e7f4f0;color:var(--ink);text-align:left;padding:7px 8px;font-weight:700}
+.r-table td{padding:7px 8px;border-bottom:1px solid #e6eeeb;vertical-align:top}
+.r-table .c{text-align:center;width:34px}.r-table .rt{text-align:right;white-space:nowrap}
+.r-empty{text-align:center;color:var(--mut);padding:18px 0!important}
+.r-total{margin:0 20px;padding:11px 14px;background:var(--dawn);color:var(--ink);border-radius:10px;display:flex;justify-content:space-between;font-weight:700;font-size:1.15rem}
+.r-sign{display:flex;justify-content:space-between;gap:20px;padding:34px 24px 14px;font-size:.85rem;color:var(--mut);text-align:center}
+.r-sign div{flex:1;border-top:1px solid #8aa09b;padding-top:4px}
+.r-foot{background:#f4f8f7;text-align:center;font-size:.75rem;color:var(--mut);padding:7px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <header style="margin-bottom:14px"><h1>🧾 বাজারের রশিদ তৈরি</h1><p class="sub">অরুণি ছাত্রাবাস, গোমস্তাপাড়া, রংপুর</p></header>
+
+    <section class="card" style="margin-bottom:16px">
+      <h2>মূল তথ্য</h2>
+      <div class="grid two">
+        <div><label for="manager">মিল ম্যানেজার</label><input id="manager" placeholder="ম্যানেজারের নাম" autocomplete="off"></div>
+        <div><label for="date">তারিখ</label><input id="date" type="date"><span class="day" id="dayname"></span></div>
+        <div><label for="shopper">বাজারকারী</label><select id="shopper"></select></div>
+        <div id="own-wrap" hidden><label for="shopper-own">বাজারকারীর নাম</label><input id="shopper-own" placeholder="নিজে লিখুন" autocomplete="off"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>পণ্য যোগ করুন</h2>
+      <div class="chips" id="chips"></div>
+      <p class="hint">পণ্যে চাপ দিলে নিচে যোগ হবে। তালিকায় নেই এমন পণ্যের জন্য "✍️ নিজে লিখুন"। "দাম" মানে ওই পণ্যের মোট দাম।</p>
+      <div class="rows" id="rows"></div>
+      <div class="total-line"><span>সর্বমোট খরচ</span><b id="total">৳ ০</b></div>
+    </section>
+  </main>
+
+  <aside class="preview">
+    <section class="card" style="margin-bottom:14px">
+      <h2>ডাউনলোড</h2>
+      <div class="dl">
+        <div><label for="fmt">ফাইলের ধরন</label>
+          <select id="fmt"><option value="jpg" selected>JPG</option><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WEBP</option></select></div>
+        <button class="btn" id="download" type="button" style="align-self:end">⬇️ রশিদ ডাউনলোড</button>
+        <button class="btn alt" id="share" type="button" style="align-self:end" hidden>📤 শেয়ার</button>
+      </div>
+      <p class="hint">ফাইলের নাম হবে এমন: <code id="fname">aruni-bazar_….jpg</code></p>
+    </section>
+
+    <article class="receipt" id="receipt" aria-label="রশিদের প্রিভিউ">
+      <div class="r-head"><div class="r-logo">অ</div><div><h3>অরুণি ছাত্রাবাস</h3><p>গোমস্তাপাড়া, রংপুর</p></div></div>
+      <div class="r-title"><span>বাজারের রশিদ</span></div>
+      <div class="r-meta">
+        <div><span>তারিখ</span><b id="r-date">—</b></div>
+        <div><span>মিল ম্যানেজার</span><b id="r-manager">—</b></div>
+        <div><span>বাজারকারী</span><b id="r-shopper">—</b></div>
+      </div>
+      <table class="r-table">
+        <thead><tr><th class="c">#</th><th>পণ্য</th><th>পরিমাণ</th><th class="rt">দাম (৳)</th></tr></thead>
+        <tbody id="r-body"></tbody>
+      </table>
+      <div class="r-total"><span>সর্বমোট</span><span id="r-total">৳ ০</span></div>
+      <div class="r-sign"><div>বাজারকারীর স্বাক্ষর</div><div>মিল ম্যানেজারের স্বাক্ষর</div></div>
+      <div class="r-foot">অরুণি ছাত্রাবাস, রংপুর · বাজারের হিসাব</div>
+    </article>
+  </aside>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+// ঐচ্ছিক: আপনার Google Apps Script URL দিলে সদস্য তালিকা সেখান থেকে আসবে। ফাঁকা থাকলে নিচের তালিকাই চলবে।
+const SCRIPT_URL = '';
+let MEMBERS = ['বাঁধন রায়','উচ্ছাস রায়','বিপুল রায়','প্রদীপ রায়','প্রভাস রায়','মিথুন রায়','নয়ন মোহন্ত','সুব্রত রায়','মানিক চৌধুরী','তপন রায়','সুজন চন্দ্র','অনুপ রায়','উজ্জ্বল রায়','শাওন মোহন্ত','শংকর রায়','রনি চন্দ্র','পলাশ সরকার','রবিন মোহন্ত','জীবন রায়'];
+// [পণ্য, ডিফল্ট একক]
+const PRODUCTS = [['মাছ','কেজি'],['মাংস','কেজি'],['ডিম','হালি'],['ডাল','কেজি'],['তেল','লিটার'],['লবণ','কেজি'],['হলুদ','গ্রাম'],['কাঁচা মরিচ','গ্রাম'],['শুকনা মরিচ','গ্রাম'],['গুঁড়া মরিচ','গ্রাম'],['প্যাকেট মসলা','প্যাকেট'],['খোলা মসলা','গ্রাম'],['সয়াবিন বড়ি','প্যাকেট'],['পেঁয়াজ','কেজি'],['রসুন','গ্রাম'],['আলু','কেজি'],['আদা','গ্রাম'],['শাক','আঁটি'],['পটল','কেজি'],['বাঁধাকপি','পিস'],['ফুলকপি','পিস'],['গাজর','কেজি'],['শসা','কেজি']];
+const UNITS = ['কেজি','গ্রাম','লিটার','পিস','হালি','ডজন','প্যাকেট','আঁটি','বোতল'];
+
+const $ = id => document.getElementById(id);
+const BN = '০১২৩৪৫৬৭৮৯';
+const toBn = s => String(s).replace(/\d/g, d => BN[d]);
+const toEn = s => String(s).replace(/[০-৯]/g, d => BN.indexOf(d)).replace(/,/g, '').trim();
+const num = s => { const v = parseFloat(toEn(s)); return isFinite(v) ? v : 0; };
+const money = n => toBn((Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+const toast = t => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => e.hidden = true, 3500); };
+
+let items = [], seq = 0;
+
+// ---------- ফর্ম ----------
+function fillShopper() {
+  $('shopper').innerHTML = '<option value="">— বাজারকারী বাছাই করুন —</option>' +
+    MEMBERS.map(n => `<option>${esc(n)}</option>`).join('') + '<option value="__own">✍️ অন্য কেউ (নিজে লিখুন)</option>';
+}
+function buildChips() {
+  $('chips').innerHTML = PRODUCTS.map(([n]) => `<button type="button" class="chip" data-p="${esc(n)}">${esc(n)}</button>`).join('') +
+    '<button type="button" class="chip own" data-own="1">✍️ নিজে লিখুন</button>';
+}
+function addItem(name = '', unit = 'কেজি', focus = true) {
+  const it = { id: ++seq, name, qty: '', unit, price: '' };
+  items.push(it);
+  const d = document.createElement('div');
+  d.className = 'row'; d.dataset.id = it.id;
+  d.innerHTML = `<input class="n" placeholder="পণ্যের নাম" value="${esc(name)}" aria-label="পণ্যের নাম">
+    <input class="q" inputmode="decimal" placeholder="পরিমাণ" aria-label="পরিমাণ">
+    <select class="u" aria-label="একক">${UNITS.map(u => `<option${u === unit ? ' selected' : ''}>${u}</option>`).join('')}</select>
+    <input class="p" inputmode="decimal" placeholder="দাম ৳" aria-label="দাম">
+    <button type="button" class="x" aria-label="মুছুন">✕</button>`;
+  $('rows').appendChild(d);
+  if (focus) (name ? d.querySelector('.q') : d.querySelector('.n')).focus();
+  syncChips(); render();
+}
+function syncChips() {
+  document.querySelectorAll('.chip[data-p]').forEach(c => c.classList.toggle('on', items.some(i => i.name === c.dataset.p)));
+}
+
+$('chips').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  if (c.dataset.own) return addItem('', 'কেজি');
+  const ex = items.find(i => i.name === c.dataset.p);
+  if (ex) { const r = $('rows').querySelector(`[data-id="${ex.id}"]`); r.scrollIntoView({ block: 'center', behavior: 'smooth' }); return r.querySelector('.q').focus(); }
+  addItem(c.dataset.p, PRODUCTS.find(p => p[0] === c.dataset.p)[1]);
+});
+$('rows').addEventListener('input', e => {
+  const r = e.target.closest('.row'); if (!r) return;
+  const it = items.find(i => i.id === +r.dataset.id), k = e.target.className.split(' ')[0];
+  if (k === 'n') it.name = e.target.value; else if (k === 'q') it.qty = e.target.value; else if (k === 'u') it.unit = e.target.value; else if (k === 'p') it.price = e.target.value;
+  if (k === 'n') syncChips();
+  render();
+});
+$('rows').addEventListener('change', e => { if (e.target.classList.contains('u')) { const r = e.target.closest('.row'); items.find(i => i.id === +r.dataset.id).unit = e.target.value; render(); } });
+$('rows').addEventListener('click', e => {
+  const x = e.target.closest('.x'); if (!x) return;
+  const r = x.closest('.row'); items = items.filter(i => i.id !== +r.dataset.id); r.remove(); syncChips(); render();
+});
+
+// ---------- রশিদ রেন্ডার ----------
+const shopperName = () => $('shopper').value === '__own' ? $('shopper-own').value.trim() : $('shopper').value;
+const dateObj = () => $('date').value ? new Date($('date').value + 'T00:00:00') : null;
+const dayName = d => d.toLocaleDateString('bn-BD', { weekday: 'long' });
+
+function fileName() {
+  const d = $('date').value || 'date', wd = dateObj() ? ['sun','mon','tue','wed','thu','fri','sat'][dateObj().getDay()] : '';
+  const tot = Math.round(items.reduce((s, i) => s + num(i.price), 0));
+  return `aruni-bazar_${d}_${wd}_${tot}tk.${$('fmt').value}`;
+}
+function render() {
+  const d = dateObj();
+  $('dayname').textContent = d ? dayName(d) : '';
+  $('r-date').textContent = d ? d.toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+  $('r-manager').textContent = $('manager').value.trim() || '—';
+  $('r-shopper').textContent = shopperName() || '—';
+  const valid = items.filter(i => i.name.trim() && (i.qty.trim() || num(i.price)));
+  $('r-body').innerHTML = valid.length ? valid.map((i, k) => `<tr><td class="c">${toBn(k + 1)}</td><td>${esc(i.name.trim())}</td><td>${i.qty.trim() ? esc(toBn(toEn(i.qty))) + ' ' + esc(i.unit) : '—'}</td><td class="rt">${money(num(i.price))}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="r-empty">পণ্য যোগ করুন…</td></tr>';
+  const total = items.reduce((s, i) => s + num(i.price), 0);
+  $('total').textContent = $('r-total').textContent = '৳ ' + money(total);
+  $('fname').textContent = fileName();
+}
+['manager', 'date', 'shopper', 'shopper-own', 'fmt'].forEach(id => $(id).addEventListener('input', () => {
+  if (id === 'shopper') $('own-wrap').hidden = $('shopper').value !== '__own';
+  if (id === 'manager') store.set('aruni_manager', $('manager').value);
+  if (id === 'shopper' && $('shopper').value && $('shopper').value !== '__own') store.set('aruni_shopper', $('shopper').value);
+  render();
+}));
+
+// ---------- ছবি হিসেবে ডাউনলোড ----------
+async function makeBlob() {
+  if (!window.html2canvas) throw new Error('ইন্টারনেট সংযোগ নেই — ছবি তৈরির লাইব্রেরি লোড হয়নি');
+  if (!items.some(i => i.name.trim() && num(i.price))) throw new Error('অন্তত একটি পণ্যের নাম ও দাম দিন');
+  await (document.fonts && document.fonts.ready);
+  // নির্দিষ্ট ৫৬০px প্রস্থে অফস্ক্রিন কপি থেকে ছবি — যাতে ফোন/ডেস্কটপে একই মান আসে
+  const c = $('receipt').cloneNode(true);
+  c.removeAttribute('id');
+  Object.assign(c.style, { position: 'fixed', left: '-9999px', top: '0', width: '560px', maxWidth: 'none', border: '0', borderRadius: '0' });
+  document.body.appendChild(c);
+  try {
+    const canvas = await html2canvas(c, { scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    const f = $('fmt').value, mime = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[f];
+    return await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('ছবি তৈরি করা যায়নি')), mime, 0.95));
+  } finally { c.remove(); }
+}
+$('download').addEventListener('click', async e => {
+  const b = e.currentTarget; b.disabled = true; b.textContent = '⏳ তৈরি হচ্ছে…';
+  try {
+    const blob = await makeBlob(), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('✅ ডাউনলোড হয়েছে: ' + fileName());
+  } catch (err) { toast('⚠ ' + err.message); }
+  b.disabled = false; b.textContent = '⬇️ রশিদ ডাউনলোড';
+});
+$('share').addEventListener('click', async () => {
+  try {
+    const file = new File([await makeBlob()], fileName(), { type: $('fmt').value === 'png' ? 'image/png' : $('fmt').value === 'webp' ? 'image/webp' : 'image/jpeg' });
+    await navigator.share({ files: [file], title: 'অরুণি ছাত্রাবাস — বাজারের রশিদ' });
+  } catch (err) { if (err.name !== 'AbortError') toast('⚠ ' + err.message); }
+});
+if (navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })) $('share').hidden = false;
+
+// ---------- শুরু ----------
+(function init() {
+  const now = new Date();
+  $('date').value = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); // আজকের তারিখ
+  fillShopper(); buildChips();
+  $('manager').value = store.get('aruni_manager');
+  render();
+  if (SCRIPT_URL) fetch(SCRIPT_URL).then(r => r.json()).then(d => {
+    const names = (d.members || []).map(m => m.Name || m.name).filter(Boolean);
+    if (names.length) { MEMBERS = names; fillShopper(); render(); }
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>
