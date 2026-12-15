@@ -87,7 +87,7 @@ function formSheet({ title, fields, vals = {}, onSave, saveLabel = 'সংরক
   const f = x => {
     const v = vals[x.k] ?? '', a = `id="f_${x.k}" ${x.req ? 'required' : ''}`;
     if (x.type === 'select') return `<select ${a}>${x.opts.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-    if (x.type === 'member') return `<select ${a}><option value="">সদস্য নির্বাচন করুন</option>${mem.map(m => `<option value="${esc(m.uid)}"${m.uid === v ? ' selected' : ''}>${esc(m.name)} (${esc(m.uid)})</option>`).join('')}</select>`;
+    if (x.type === 'member') return `<select ${a}><option value="">সদস্য নির্বাচন করুন</option>${(x.extra || []).map(([ev, el]) => `<option value="${esc(ev)}"${ev === v ? ' selected' : ''}>${esc(el)}</option>`).join('')}${mem.map(m => `<option value="${esc(m.uid)}"${m.uid === v ? ' selected' : ''}>${esc(m.name)} (${esc(m.uid)})</option>`).join('')}</select>`;
     return `<input ${a} type="${x.type || 'text'}" ${x.type === 'number' ? 'inputmode="decimal" step="any" min="0"' : ''} value="${esc(v)}">`;
   };
   const el = document.createElement('div'); el.className = 'sheet';
