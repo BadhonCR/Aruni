@@ -43,6 +43,12 @@ const TABS = {
   fuel: [['fuel-deposit.html', 'জমা'], ['fuel-expense.html', 'খরচ'], ['rent.html', 'সিট ভাড়া']]
 };
 let DATA = null, MONTH = '';
+// ---------- রিফ্রেস প্রগ্রেস (উপরের বারের রঙ) ----------
+const prog = { t: null, p: 0, el: () => document.querySelector('.top'),
+  set(v) { const e = prog.el(); if (e) e.style.setProperty('--p', (prog.p = v) + '%'); },
+  start() { const e = prog.el(); if (!e) return; clearInterval(prog.t); e.classList.remove('fail'); e.classList.add('nt', 'loading'); prog.set(0); void e.offsetWidth; e.classList.remove('nt'); prog.set(10); prog.t = setInterval(() => prog.set(prog.p + (92 - prog.p) * 0.07), 200); },
+  done(ok = true) { const e = prog.el(); if (!e) return; clearInterval(prog.t); if (!ok) e.classList.add('fail'); prog.set(100); setTimeout(() => { e.classList.remove('loading', 'fail'); }, 700); }
+};
 const file = () => location.pathname.split('/').pop() || 'index.html';
 
 // start({ nav, title, sub, need, back, render }) — লগইন যাচাই, শেল বানানো, ডেটা লোড, render(D) ডাকা
@@ -61,7 +67,7 @@ async function start(o) {
   $('lo').onclick = logout;
   if (o.need && !can(o.need)) { $('msg').className = 'msg err'; $('msg').textContent = '🔒 এই পেজ দেখার অনুমতি আপনার নেই।'; return; }
   const paint = raw => { DATA = normalizeData(raw); $('msg').hidden = true; $('app').hidden = false; pickMonth(); o.render(DATA); };
-  window.refresh = async () => { try { const raw = await fetchRaw(); try { localStorage.setItem(CACHE, JSON.stringify(raw)); } catch (e) { } paint(raw); } catch (e) { if (!DATA) { $('msg').hidden = false; $('msg').className = 'msg err'; $('msg').innerHTML = 'ডেটা আনা যায়নি। <button class="btn sm" onclick="refresh()">আবার চেষ্টা</button>'; } else toast('অফলাইন — আগের তথ্য দেখানো হচ্ছে'); } };
+  window.refresh = async () => { prog.start(); try { const raw = await fetchRaw(); prog.set(95); try { localStorage.setItem(CACHE, JSON.stringify(raw)); } catch (e) { } paint(raw); prog.done(); } catch (e) { prog.done(false); if (!DATA) { $('msg').hidden = false; $('msg').className = 'msg err'; $('msg').innerHTML = 'ডেটা আনা যায়নি। <button class="btn sm" onclick="refresh()">আবার চেষ্টা</button>'; } else toast('অফলাইন — আগের তথ্য দেখানো হচ্ছে'); } };
   try { const c = localStorage.getItem(CACHE); if (c) paint(JSON.parse(c)); } catch (e) { }
   refresh();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && DATA) refresh(); });
