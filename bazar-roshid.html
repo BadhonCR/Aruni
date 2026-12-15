@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>বাজারের রশিদ — অরুণি ছাত্রাবাস, রংপুর</title>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#0e2f2b;--brand:#0b6b5a;--dawn:#f2a33a;--bg:#f1f5f4;--line:#dce5e2;--mut:#5d6e6a;--neg:#c0392b;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;font-family:"Hind Siliguri",system-ui,sans-serif;background:var(--bg);color:#12201e;line-height:1.5}
+body{margin:0;font-family:"Anek Bangla","Noto Sans Bengali",system-ui,sans-serif;background:var(--bg);color:#12201e;line-height:1.5}
 .wrap{max-width:1080px;margin:0 auto;padding:16px;display:grid;gap:18px}
 @media(min-width:960px){.wrap{grid-template-columns:minmax(0,1fr) 580px;align-items:start}.preview{position:sticky;top:12px}}
 h1{margin:0 0 2px;font-size:1.35rem}.sub{margin:0;color:var(--mut);font-size:.9rem}
@@ -38,7 +38,7 @@ input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--br
 .hint{font-size:.8rem;color:var(--mut);margin:8px 0 0}
 
 /* ===== রশিদ (এই অংশটিই ছবি হয়ে ডাউনলোড হয়) ===== */
-.receipt{background:#fff;width:100%;max-width:580px;border-radius:14px;overflow:hidden;border:1px solid var(--line);font-family:"Hind Siliguri",system-ui,sans-serif;color:#12201e}
+.receipt{background:#fff;width:100%;max-width:580px;border-radius:14px;overflow:hidden;border:1px solid var(--line);font-family:"Anek Bangla","Noto Sans Bengali",system-ui,sans-serif;color:#12201e}
 .r-head{background:linear-gradient(135deg,#0e2f2b,#14453f);color:#fff;padding:18px 20px;display:flex;gap:14px;align-items:center;border-bottom:4px solid var(--dawn)}
 .r-logo{width:52px;height:52px;border-radius:50%;background:var(--dawn);color:var(--ink);display:grid;place-items:center;font-size:1.7rem;font-weight:700;flex:none}
 .r-head h3{margin:0;font-size:1.4rem;line-height:1.2}.r-head p{margin:0;opacity:.8;font-size:.85rem}
@@ -68,10 +68,12 @@ input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--br
     <section class="card" style="margin-bottom:16px">
       <h2>মূল তথ্য</h2>
       <div class="grid two">
-        <div><label for="manager">মিল ম্যানেজার</label><input id="manager" placeholder="ম্যানেজারের নাম" autocomplete="off"></div>
+        <div><label for="manager">মিল ম্যানেজার</label><select id="manager"></select></div>
+        <div id="manager-own-wrap" hidden><label for="manager-own">ম্যানেজারের নাম</label><input id="manager-own" placeholder="নিজে লিখুন" autocomplete="off"></div>
         <div><label for="date">তারিখ</label><input id="date" type="date"><span class="day" id="dayname"></span></div>
         <div><label for="shopper">বাজারকারী</label><select id="shopper"></select></div>
         <div id="own-wrap" hidden><label for="shopper-own">বাজারকারীর নাম</label><input id="shopper-own" placeholder="নিজে লিখুন" autocomplete="off"></div>
+        <div><label for="mealcount">সেদিনের মিল সংখ্যা</label><input id="mealcount" inputmode="decimal" placeholder="যেমন: ৪৫" autocomplete="off"></div>
       </div>
     </section>
 
@@ -103,6 +105,7 @@ input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--br
         <div><span>তারিখ</span><b id="r-date">—</b></div>
         <div><span>মিল ম্যানেজার</span><b id="r-manager">—</b></div>
         <div><span>বাজারকারী</span><b id="r-shopper">—</b></div>
+        <div><span>মিল সংখ্যা</span><b id="r-meals">—</b></div>
       </div>
       <table class="r-table">
         <thead><tr><th class="c">#</th><th>পণ্য</th><th>পরিমাণ</th><th class="rt">দাম (৳)</th></tr></thead>
@@ -138,9 +141,14 @@ const toast = t => { const e = $('toast'); e.textContent = t; e.hidden = false; 
 let items = [], seq = 0;
 
 // ---------- ফর্ম ----------
+function pickerHtml(ph) {
+  return `<option value="">— ${ph} —</option>` + MEMBERS.map(n => `<option>${esc(n)}</option>`).join('') + '<option value="__own">✍️ অন্য কেউ (নিজে লিখুন)</option>';
+}
 function fillShopper() {
-  $('shopper').innerHTML = '<option value="">— বাজারকারী বাছাই করুন —</option>' +
-    MEMBERS.map(n => `<option>${esc(n)}</option>`).join('') + '<option value="__own">✍️ অন্য কেউ (নিজে লিখুন)</option>';
+  const sv = $('shopper').value, mv = $('manager').value;
+  $('shopper').innerHTML = pickerHtml('বাজারকারী বাছাই করুন');
+  $('manager').innerHTML = pickerHtml('মিল ম্যানেজার বাছাই করুন');
+  [['shopper', sv], ['manager', mv]].forEach(([id, v]) => { if (v && [...$(id).options].some(o => o.value === v)) $(id).value = v; });
 }
 function buildChips() {
   $('chips').innerHTML = PRODUCTS.map(([n]) => `<button type="button" class="chip" data-p="${esc(n)}">${esc(n)}</button>`).join('') +
@@ -186,6 +194,7 @@ $('rows').addEventListener('click', e => {
 
 // ---------- রশিদ রেন্ডার ----------
 const shopperName = () => $('shopper').value === '__own' ? $('shopper-own').value.trim() : $('shopper').value;
+const managerName = () => $('manager').value === '__own' ? $('manager-own').value.trim() : $('manager').value;
 const dateObj = () => $('date').value ? new Date($('date').value + 'T00:00:00') : null;
 const dayName = d => d.toLocaleDateString('bn-BD', { weekday: 'long' });
 
@@ -198,7 +207,8 @@ function render() {
   const d = dateObj();
   $('dayname').textContent = d ? dayName(d) : '';
   $('r-date').textContent = d ? d.toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '—';
-  $('r-manager').textContent = $('manager').value.trim() || '—';
+  $('r-manager').textContent = managerName() || '—';
+  $('r-meals').textContent = $('mealcount').value.trim() ? toBn(toEn($('mealcount').value)) : '—';
   $('r-shopper').textContent = shopperName() || '—';
   const valid = items.filter(i => i.name.trim() && (i.qty.trim() || num(i.price)));
   $('r-body').innerHTML = valid.length ? valid.map((i, k) => `<tr><td class="c">${toBn(k + 1)}</td><td>${esc(i.name.trim())}</td><td>${i.qty.trim() ? esc(toBn(toEn(i.qty))) + ' ' + esc(i.unit) : '—'}</td><td class="rt">${money(num(i.price))}</td></tr>`).join('')
@@ -207,9 +217,10 @@ function render() {
   $('total').textContent = $('r-total').textContent = '৳ ' + money(total);
   $('fname').textContent = fileName();
 }
-['manager', 'date', 'shopper', 'shopper-own', 'fmt'].forEach(id => $(id).addEventListener('input', () => {
+['manager', 'manager-own', 'date', 'shopper', 'shopper-own', 'mealcount', 'fmt'].forEach(id => $(id).addEventListener('input', () => {
   if (id === 'shopper') $('own-wrap').hidden = $('shopper').value !== '__own';
-  if (id === 'manager') store.set('aruni_manager', $('manager').value);
+  if (id === 'manager') $('manager-own-wrap').hidden = $('manager').value !== '__own';
+  if (id === 'manager' || id === 'manager-own') store.set('aruni_manager', managerName());
   if (id === 'shopper' && $('shopper').value && $('shopper').value !== '__own') store.set('aruni_shopper', $('shopper').value);
   render();
 }));
@@ -249,12 +260,25 @@ $('share').addEventListener('click', async () => {
 });
 if (navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })) $('share').hidden = false;
 
+// অ্যাপের ক্যাশে থাকা সদস্য তালিকা শুধু পড়া হয় — ডাটাবেজ বা শিটে কিছুই লেখা/বদলানো হয় না
+function loadMembersFromCache() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('aruni_raw_v4') || 'null');
+    const names = ((raw && raw.members) || []).filter(m => !/^left$/i.test(String(m.Status || m.status || '').trim())).map(m => String(m.Name || m.name || '').normalize('NFC').trim()).filter(Boolean);
+    if (names.length) MEMBERS = names;
+  } catch (e) {}
+}
+function restoreManager() {
+  const m = store.get('aruni_manager'); if (!m) return;
+  if (MEMBERS.includes(m)) $('manager').value = m;
+  else { $('manager').value = '__own'; $('manager-own').value = m; $('manager-own-wrap').hidden = false; }
+}
+
 // ---------- শুরু ----------
 (function init() {
   const now = new Date();
   $('date').value = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); // আজকের তারিখ
-  fillShopper(); buildChips();
-  $('manager').value = store.get('aruni_manager');
+  loadMembersFromCache(); fillShopper(); buildChips(); restoreManager();
   render();
   if (SCRIPT_URL) fetch(SCRIPT_URL).then(r => r.json()).then(d => {
     const names = (d.members || []).map(m => m.Name || m.name).filter(Boolean);
