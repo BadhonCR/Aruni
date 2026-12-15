@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>অডিট লগ | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+let Q = '';
+start({ nav: 'more', back: true, title: 'অডিট লগ', sub: 'কে কখন কী পরিবর্তন করেছেন', render: function render(D) {
+  if (!(can('meal') || can('fuel'))) { $('app').innerHTML = '<div class="msg err">🔒 শুধু Admin, Meal ও Fuel ম্যানেজার দেখতে পারবেন।</div>'; return; }
+  const all = [...D.audit].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  const rows = (Q ? all.filter(r => (r.work + r.name + r.uid + r.perm).toLowerCase().includes(Q)) : all).slice(0, 300);
+  $('app').innerHTML = `<div class="bar"><input id="q" type="search" placeholder="🔎 নাম বা কাজ খুঁজুন" value="${esc(Q)}"></div><div class="card"><ul class="list">${rows.map(r => `<li class="item"><div class="m"><b style="font-weight:500">${esc(r.work)}</b><small>${esc(r.name || r.uid)} <span class="chip">${esc(r.perm)}</span> · ${esc(r.date)} ${esc(r.time)}</small></div></li>`).join('') || '<li class="item mut">কোনো লগ নেই</li>'}</ul></div>${all.length > 300 ? '<p class="sub">সর্বশেষ ৩০০টি দেখানো হচ্ছে</p>' : ''}`;
+  $('q').oninput = e => { Q = e.target.value.trim().toLowerCase(); const p = e.target.selectionStart; render(D); $('q').focus(); $('q').setSelectionRange(p, p); };
+} });
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>উন্নয়ন তহবিল | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+window.ALL_OK = true; MONTH = '';
+start({ nav: 'more', back: true, title: 'উন্নয়ন তহবিল', render: function render(D) {
+  crud({ sheet: 'DevelopmentFund', perm: 'dev', list: d => d.devFund, allMonths: true, addTitle: 'তহবিলে যোগ',
+    fields: [{ k: 'Date', label: 'তারিখ', type: 'date', req: 1 }, { k: 'Type', label: 'ধরন', type: 'select', opts: ['জমা', 'খরচ'] }, { k: 'UID', label: 'সদস্য (জমার ক্ষেত্রে)', type: 'member' }, { k: 'Amount', label: 'টাকা', type: 'number', req: 1 }, { k: 'Note', label: 'নোট / বিবরণ' }],
+    check: v => !(Number(v.Amount) > 0) ? 'টাকার পরিমাণ দিন' : (v.Type === 'জমা' && !v.UID) ? 'জমার জন্য সদস্য নির্বাচন করুন' : '',
+    toRow: v => ({ Date: v.Date, ...memFields('MemberName')(v), Deposit: v.Type === 'জমা' ? Number(v.Amount) : '', Expense: v.Type === 'খরচ' ? Number(v.Amount) : '', Note: v.Note }),
+    fromRow: r => ({ Date: r.date, Type: r.deposit ? 'জমা' : 'খরচ', UID: r.uid, Amount: r.deposit || r.expense, Note: r.note }),
+    line: r => ({ t: r.deposit ? 'জমা — ' + esc(r.name || '—') : 'খরচ', s: esc(shortDate(r.date)) + (r.note ? ' · ' + esc(r.note) : ''), amt: (r.deposit ? '+ ' : '− ') + tk(r.deposit || r.expense), cls: r.deposit ? 'pos' : 'neg' }),
+    summary: rows => { const d = rows.reduce((s, r) => s + r.deposit, 0), e = rows.reduce((s, r) => s + r.expense, 0); return `<div class="grid g3"><div class="kpi"><span>মোট জমা</span><b class="pos">${tk(d)}</b></div><div class="kpi"><span>মোট খরচ</span><b class="neg">${tk(e)}</b></div><div class="kpi"><span>তহবিলের ব্যালেন্স</span><b>${tk(d - e)}</b></div></div>`; } });
+} });
+</script>
+</body>
+</html>

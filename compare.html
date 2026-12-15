@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>মাসিক তুলনা | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+start({ nav: 'more', back: true, title: 'মাসিক তুলনা', render: function render(D) {
+  const [y, m] = MONTH.split('-').map(Number), pd = new Date(y, m - 2, 1), PM = pd.getFullYear() + '-' + pad2(pd.getMonth() + 1);
+  const a = calcMonth(D, MONTH), b = calcMonth(D, PM);
+  const row = (l, x, y2, f = tk) => { const d = x - y2; return `<tr><td>${l}<td>${f(x)}<td>${f(y2)}<td class="${d > 0 ? 'neg' : d < 0 ? 'pos' : ''}">${d > 0 ? '▲ ' : d < 0 ? '▼ ' : ''}${f(Math.abs(d))}`; };
+  const per = c => c.nActive ? c.fuelTotal / c.nActive : 0;
+  $('app').innerHTML = `<div class="bar">${monthSelect()}</div><div class="card"><div class="tbl"><table><thead><tr><th>বিষয়<th>${monthLabel(MONTH)}<th>${monthLabel(PM)}<th>পার্থক্য</tr></thead><tbody>
+  ${row('মিল রেট', a.rate, b.rate, v => tk(v, 2))}${row('মোট বাজার', a.totalBazaar, b.totalBazaar)}${row('মোট মিল', a.totalMeals, b.totalMeals, bn)}${row('মিল জমা', a.totalDeposit, b.totalDeposit)}${row('জ্বালানী খরচ', a.fuelTotal, b.fuelTotal)}${row('জনপ্রতি জ্বালানী খরচ', per(a), per(b))}${row('জ্বালানী আদায়', a.fuelCollected, b.fuelCollected)}${row('সক্রিয় সদস্য', a.nActive, b.nActive, bn)}</tbody></table></div></div><p class="sub">▲ বেড়েছে, ▼ কমেছে (আগের মাসের তুলনায়)।</p>`;
+  bindMonth(() => render(D));
+} });
+</script>
+</body>
+</html>

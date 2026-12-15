@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>পরিচিতি | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+start({ nav: 'about', title: 'পরিচিতি', render: function render(D) {
+  const act = D.members.filter(m => m.status !== 'Left'), dv = CONFIG.DEVELOPER;
+  $('app').innerHTML = `
+  <div class="card"><h2>🏠 ${esc(CONFIG.MESS_NAME)}</h2><p>${esc(CONFIG.MESS_ABOUT)}</p><p class="mut" style="margin-top:6px">📍 ${esc(CONFIG.LOCATION)}</p>
+    <div class="grid" style="margin-top:10px"><div class="kpi"><span>সক্রিয় সদস্য</span><b>${bn(act.length)} জন</b></div><div class="kpi"><span>রুম সংখ্যা</span><b>${bn(new Set(act.map(m => m.room).filter(Boolean)).size)}টি</b></div></div></div>
+  <div class="card"><h2>📱 ওয়েব অ্যাপ সম্পর্কে</h2><p>মিল, বাজার, জমা ও জ্বালানী খরচের হিসাব মোবাইল থেকেই দেখা যায়। সদস্যরা শুধু নিজের ও মেসের হিসাব দেখতে পারেন; তথ্য যোগ বা সংশোধন করতে পারেন শুধু অনুমতিপ্রাপ্ত ম্যানেজার ও Admin। প্রতিটি পরিবর্তন অডিট লগে জমা থাকে।</p></div>
+  <div class="card"><h2>👨‍💻 ওয়েব ডেভেলপার</h2><p><b>${esc(dv.name)}</b></p>${dv.phone ? `<p><a href="tel:${esc(dv.phone)}">${esc(dv.phone)}</a></p>` : ''}${dv.email ? `<p><a href="mailto:${esc(dv.email)}">${esc(dv.email)}</a></p>` : ''}${dv.facebook ? `<p><a href="${esc(dv.facebook)}" target="_blank" rel="noopener noreferrer">Facebook</a></p>` : ''}</div>
+  <p class="sub" style="text-align:center">&copy; ২০২৬ ${esc(CONFIG.MESS_NAME)} · সংস্করণ ${esc(D.codeVersion)}</p>`;
+} });
+</script>
+</body>
+</html>

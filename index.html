@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>ড্যাশবোর্ড | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+let TAB = 'meal';
+start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function render(D) {
+  const c = calcMonth(D, MONTH), m = c.people.find(p => p.uid === me().uid), s = sess();
+  const bal = (v, pos, neg) => v >= 0 ? `<b class="pos">${tk(v)}</b><small>${pos}</small>` : `<b class="neg">${tk(-v)}</b><small>${neg}</small>`;
+  const meal = TAB === 'meal';
+  const rows = c.people.filter(p => p.active || p.meals || p.mdep || p.fshare || p.fdep);
+  $('app').innerHTML = `
+  ${s.tempPw ? '<div class="msg warn">🔑 আপনি এখনও ফোন নম্বরকে পাসওয়ার্ড হিসেবে ব্যবহার করছেন। <a href="settings.html"><b>সেটিং</b></a> থেকে নতুন পাসওয়ার্ড দিন।</div>' : ''}
+  <div class="bar">${monthSelect()}<button class="btn ghost" onclick="window.print()">প্রিন্ট / PDF</button></div>
+  <div class="grid">
+    <div class="kpi big"><span>চলতি মাসের মিল রেট</span><b>${tk(c.rate, 2)}</b><span>মোট বাজার ${tk(c.totalBazaar)} ÷ মোট মিল ${bn(c.totalMeals)}</span></div>
+    ${m ? `
+    <div class="kpi"><span>আমার মোট মিল</span><b>${bn(m.meals)}</b><small>মিল খরচ ${tk(m.mcost)}</small></div>
+    <div class="kpi"><span>মিল ব্যালেন্স</span>${bal(m.mbal, 'জমা বেশি (ফেরত পাবেন)', 'জমা কম (দিতে হবে)')}</div>
+    <div class="kpi f"><span>আমার জ্বালানী শেয়ার</span><b>${tk(m.fshare)}</b><small>জমা ${tk(m.fdep)}</small></div>
+    <div class="kpi f"><span>জ্বালানী ব্যালেন্স</span>${bal(m.fbal, 'অগ্রিম/বেশি জমা', 'বাকি')}</div>
+    <div class="kpi f" style="grid-column:1/-1"><span>সিট ভাড়া${m.rentAmt ? ' (' + tk(m.rentAmt) + ')' : ''}</span><b class="${m.rent ? 'pos' : 'neg'}">${m.rent ? '✅ দেওয়া হয়েছে (Yes)' : '❌ এখনও দেওয়া হয়নি (No)'}</b></div>`
+    : '<div class="msg" style="grid-column:1/-1">এই মাসে আপনার ব্যক্তিগত হিসাব নেই।</div>'}
+  </div>
+  <div class="card" style="margin-top:12px"><h2>মেসের সারসংক্ষেপ</h2><div class="grid g3">
+    <div class="kpi"><span>মিল জমা</span><b>${tk(c.totalDeposit)}</b></div><div class="kpi"><span>বাজার খরচ</span><b>${tk(c.totalBazaar)}</b></div><div class="kpi"><span>মিলের ক্যাশ</span><b class="${c.cash < 0 ? 'neg' : 'pos'}">${tk(c.cash)}</b></div>
+    <div class="kpi f"><span>জ্বালানী আদায়</span><b>${tk(c.fuelCollected)}</b></div><div class="kpi f"><span>জ্বালানী খরচ</span><b>${tk(c.fuelTotal)}</b></div><div class="kpi f"><span>জ্বালানী ক্যাশ</span><b class="${c.fuelCollected - c.fuelTotal < 0 ? 'neg' : 'pos'}">${tk(c.fuelCollected - c.fuelTotal)}</b></div></div></div>
+  <div class="card"><h2>সদস্যদের হিসাব</h2>
+    <div class="tabs"><a href="#" data-t="meal" class="${meal ? 'on' : ''}">মিল</a><a href="#" data-t="fuel" class="${meal ? '' : 'on'}">জ্বালানী</a></div>
+    <div class="tbl"><table><thead><tr>${meal ? '<th>সদস্য<th>জমা<th>মিল<th>খরচ<th>ব্যালেন্স' : '<th>সদস্য<th>শেয়ার<th>জমা<th>ব্যালেন্স<th>ভাড়া'}</tr></thead><tbody>
+    ${rows.map(p => `<tr${p.uid === me().uid ? ' style="background:#fff8e6"' : ''}><td>${esc(p.name)}<td>${meal ? tk(p.mdep) + '<td>' + bn(p.meals) + '<td>' + tk(p.mcost) + `<td class="${p.mbal >= 0 ? 'pos' : 'neg'}">${tk(p.mbal)}` : tk(p.fshare) + '<td>' + tk(p.fdep) + `<td class="${p.fbal >= 0 ? 'pos' : 'neg'}">${tk(p.fbal)}<td>${p.active ? (p.rent ? '<span class="chip">Yes</span>' : '<span class="chip no">No</span>') : '—'}`}`).join('')}
+    </tbody></table></div></div>`;
+  bindMonth(() => render(D));
+  document.querySelectorAll('[data-t]').forEach(a => a.onclick = e => { e.preventDefault(); TAB = a.dataset.t; render(D); });
+} });
+</script>
+</body>
+</html>

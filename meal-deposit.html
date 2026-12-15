@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>মিল জমা | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+start({ nav: 'meal', title: 'মিল জমা', render: function render(D) {
+  crud({ sheet: 'MealDeposits', perm: 'meal', list: d => d.mealDeposits,
+    fields: [{ k: 'Date', label: 'তারিখ', type: 'date', req: 1 }, { k: 'UID', label: 'সদস্য', type: 'member', req: 1 }, { k: 'Amount', label: 'টাকা', type: 'number', req: 1 }],
+    check: v => !v.UID ? 'সদস্য নির্বাচন করুন' : !(Number(v.Amount) > 0) ? 'টাকার পরিমাণ দিন' : '',
+    toRow: v => ({ Date: v.Date, ...memFields('MemberName')(v), Amount: Number(v.Amount) }),
+    fromRow: r => ({ Date: r.date, UID: r.uid, Amount: r.amount }),
+    line: r => ({ t: esc(r.name), s: esc(shortDate(r.date)), amt: tk(r.amount), cls: 'pos' }),
+    summary: rows => `<b>মোট জমা: ${tk(rows.reduce((s, r) => s + r.amount, 0))}</b> <span class="mut">(${bn(rows.length)}টি)</span>` });
+} });
+</script>
+</body>
+</html>

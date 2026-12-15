@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>সদস্য | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+let F = 'active', Q = '';
+const first = n => { try { return [...new Intl.Segmenter('bn', { granularity: 'grapheme' }).segment(n)][0].segment; } catch (e) { return Array.from(n)[0] || '?'; } };
+const photoOk = u => /^https:\/\/(drive|lh3)\.google(usercontent)?\.com\//.test(u);
+const fbUrl = v => /^https?:\/\//i.test(v) ? v : 'https://facebook.com/' + encodeURIComponent(v.replace(/^@/, ''));
+start({ nav: 'more', back: true, title: 'সদস্য', render: function render(D) {
+  const ad = can('admin'), ms = D.members.filter(m => (F === 'all' || (F === 'left') === (m.status === 'Left')) && (!Q || [m.name, m.uid, m.inst, m.address, 'রুম ' + m.room].join(' ').toLowerCase().includes(Q)));
+  $('app').innerHTML = `<div class="bar"><input id="q" type="search" placeholder="🔎 নাম, রুম, প্রতিষ্ঠান" value="${esc(Q)}"><select id="fl"><option value="active">সক্রিয়</option><option value="left">প্রাক্তন</option><option value="all">সকল</option></select></div>
+  <p class="sub">${bn(ms.length)} জন</p>
+  ${ms.map((m, i) => `<div class="card" style="display:flex;gap:12px"><span class="av">${photoOk(m.photo) ? `<img src="${esc(m.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc(first(m.name))}</span>
+    <div style="flex:1;min-width:0"><b>${esc(m.name)}</b> <span class="chip">${esc(m.uid)}</span> ${m.status === 'Left' ? '<span class="chip no">প্রাক্তন</span>' : m.room ? `<span class="chip">রুম ${bn(m.room)}</span>` : ''}
+    <div class="mut" style="font-size:.84rem">${esc(m.inst || '')}${m.address ? '<br>' + esc(m.address) : ''}${ad && m.phone ? `<br><a href="tel:${esc(m.phone)}"><b>${esc(m.phone)}</b></a>` : ad ? '<br><span class="neg">ফোন নম্বর নেই (লগইন করতে পারবেন না)</span>' : ''}${m.fb ? `<br><a href="${esc(fbUrl(m.fb))}" target="_blank" rel="noopener noreferrer" style="color:var(--brand)">Facebook</a>` : ''}</div>
+    ${ad ? `<button class="btn ghost sm" data-e="${D.members.indexOf(m)}" style="margin-top:6px">✏️ সম্পাদনা</button>` : ''}</div></div>`).join('')}
+  ${ad ? '<button class="btn fab" id="add">＋ নতুন সদস্য</button>' : ''}`;
+  $('fl').value = F; $('fl').onchange = e => { F = e.target.value; render(D); };
+  $('q').oninput = e => { Q = e.target.value.trim().toLowerCase(); const p = e.target.selectionStart; render(D); $('q').focus(); $('q').setSelectionRange(p, p); };
+  if (!ad) return;
+  const fields = [{ k: 'name', label: 'নাম', req: 1 }, { k: 'phone', label: 'মোবাইল নম্বর (প্রথম পাসওয়ার্ড)', type: 'tel' }, { k: 'room', label: 'রুম নম্বর', type: 'select', opts: ['', ...Object.keys(SEAT_RENT)] }, { k: 'institution', label: 'প্রতিষ্ঠান / পেশা' }, { k: 'address', label: 'স্থায়ী ঠিকানা' }, { k: 'facebook', label: 'Facebook ID / লিংক' }, { k: 'joinDate', label: 'যোগদানের তারিখ', type: 'date' }, { k: 'status', label: 'অবস্থা', type: 'select', opts: ['Active', 'Left'] }, { k: 'leaveDate', label: 'ছাড়ার তারিখ (প্রাক্তন হলে)', type: 'date' }];
+  const save = uid => v => { if (!v.name) return false; return send({ sheet: 'Members', uid, name: v.name, phone: v.phone, room: v.room, institution: v.institution, address: v.address, facebook: v.facebook, joinDate: v.joinDate, status: v.status, leaveDate: v.leaveDate || todayStr() }); };
+  $('add').onclick = () => formSheet({ title: 'নতুন সদস্য', fields, vals: { joinDate: todayStr(), status: 'Active' }, onSave: save('') });
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const m = D.members[b.dataset.e]; formSheet({ title: 'সদস্যের তথ্য', fields, vals: { name: m.name, phone: m.phone, room: m.room || '', institution: m.inst, address: m.address, facebook: m.fb, joinDate: m.join, status: m.status, leaveDate: m.leave }, onSave: save(m.uid) }); });
+} });
+</script>
+</body>
+</html>

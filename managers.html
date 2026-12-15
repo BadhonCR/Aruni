@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>ম্যানেজার তালিকা | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+start({ nav: 'more', back: true, title: 'ম্যানেজার তালিকা', sub: 'কোন মাসে কে মিল ও জ্বালানী ম্যানেজার ছিলেন', render: function render(D) {
+  const ad = can('admin'), by = {};
+  D.managers.forEach(r => (by[r.month] = by[r.month] || []).push(r));
+  const ms = Object.keys(by).sort().reverse();
+  $('app').innerHTML = (ms.map(m => `<div class="card"><h2>${monthLabel(m)}${m === thisMonth() ? ' <span class="chip">চলতি</span>' : ''}</h2><ul class="list">${by[m].map(r => `<li class="item"><div class="m"><b>${esc(r.name || r.uid)}</b></div><span class="chip${/fuel/i.test(r.type) ? ' f' : ''}">${/fuel/i.test(r.type) ? 'জ্বালানী' : 'মিল'} ম্যানেজার</span>${ad ? `<button class="btn danger sm" data-d="${D.managers.indexOf(r)}">🗑️</button>` : ''}</li>`).join('')}</ul></div>`).join('') || '<div class="msg">এখনও কোনো ম্যানেজার যোগ করা হয়নি।</div>')
+    + (ad ? '<button class="btn fab" id="add">＋ ম্যানেজার যোগ</button>' : '');
+  if (!ad) return;
+  $('add').onclick = () => formSheet({ title: 'ম্যানেজার যোগ', fields: [{ k: 'Month', label: 'মাস', type: 'month', req: 1 }, { k: 'Type', label: 'দায়িত্ব', type: 'select', opts: ['Meal', 'Fuel'] }, { k: 'UID', label: 'সদস্য', type: 'member', req: 1 }], vals: { Month: thisMonth() }, onSave: v => v.UID ? send({ sheet: 'Managers', op: 'add', fields: { Month: v.Month, Type: v.Type, UID: v.UID, MemberName: memName(v.UID) } }) : false });
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const r = D.managers[b.dataset.d]; if (confirm('তালিকা থেকে সরাবেন?')) { const { _row, ...vals } = r._r; send({ sheet: 'Managers', op: 'delete', match: { row: _row, vals } }, 'সরানো হয়েছে'); } });
+} });
+</script>
+</body>
+</html>

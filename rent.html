@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>সিট ভাড়া | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+start({ nav: 'fuel', title: 'সিট ভাড়া', sub: 'শুধু Yes / No — ভাড়া দেওয়া হয়েছে কি না', render: function render(D) {
+  const c = calcMonth(D, MONTH), ed = can('fuel'), act = c.people.filter(p => p.active);
+  const paid = act.filter(p => p.rent);
+  $('app').innerHTML = `<div class="bar">${monthSelect()}</div>
+  <div class="card"><b>${bn(paid.length)} / ${bn(act.length)} জন দিয়েছেন</b> <span class="mut">· আদায় ${tk(paid.reduce((s, p) => s + p.rentAmt, 0))} / ${tk(act.reduce((s, p) => s + p.rentAmt, 0))}</span></div>
+  ${ed ? '' : '<div class="msg warn">👁️ আপনি শুধু দেখতে পারবেন।</div>'}
+  <div class="card"><ul class="list">${act.map(p => `<li class="item"><div class="m"><b>${esc(p.name)}</b><small>রুম ${bn(p.room)} · ${tk(p.rentAmt)}</small></div>
+    ${ed ? `<div class="sw"><button class="y${p.rent ? ' on' : ''}" data-u="${esc(p.uid)}" data-v="1">Yes</button><button class="n${p.rent ? '' : ' on'}" data-u="${esc(p.uid)}" data-v="0">No</button></div>` : `<span class="chip${p.rent ? '' : ' no'}">${p.rent ? 'Yes' : 'No'}</span>`}</li>`).join('')}</ul></div>`;
+  bindMonth(() => render(D));
+  document.querySelectorAll('[data-u]').forEach(b => b.onclick = () => send({ sheet: 'Rent', month: MONTH, uid: b.dataset.u, name: memName(b.dataset.u), paid: b.dataset.v === '1' }, 'হালনাগাদ হয়েছে ✓'));
+} });
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0e2f2b"><title>লগইন | অরুণি ছাত্রাবাস</title><link rel="stylesheet" href="assets/css/app.css"></head>
+<body style="padding:0"><div class="login"><form class="card" id="f">
+<div style="text-align:center;margin-bottom:10px"><span class="logo" style="margin:0 auto 8px;width:56px;height:56px;font-size:1.8rem">অ</span><h1 class="pt" style="font-size:1.3rem">অরুণি ছাত্রাবাস</h1><p class="sub" style="margin:0">লগইন করুন</p></div>
+<label for="u">User ID</label><input id="u" placeholder="যেমন: uid100" autocapitalize="none" autocomplete="username" required>
+<label for="p">পাসওয়ার্ড</label><input id="p" type="password" placeholder="প্রথমবার: আপনার ফোন নম্বর" autocomplete="current-password" required>
+<div id="e" class="neg" style="font-size:.88rem;margin-top:8px" role="alert"></div>
+<button class="btn" id="b" style="width:100%;margin-top:12px">লগইন</button></form></div>
+<script src="assets/js/config.js"></script>
+<script>
+if (localStorage.getItem('aruni_sess_v4')) location.replace('index.html');
+document.getElementById('f').onsubmit = async ev => {
+  ev.preventDefault();
+  const b = document.getElementById('b'), e = document.getElementById('e'); b.disabled = true; b.textContent = 'যাচাই হচ্ছে…'; e.textContent = '';
+  try {
+    const r = await (await fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: JSON.stringify({ op: 'login', uid: document.getElementById('u').value.trim(), password: document.getElementById('p').value }) })).json();
+    if (r.status === 'success') { localStorage.setItem('aruni_sess_v4', JSON.stringify({ token: r.token, me: r.me, tempPw: !!r.tempPw })); location.href = 'index.html'; return; }
+    e.textContent = r.message || 'লগইন হয়নি';
+  } catch (x) { e.textContent = 'ইন্টারনেট সংযোগ দেখুন'; }
+  b.disabled = false; b.textContent = 'লগইন';
+};
+</script></body></html>
