@@ -1,0 +1,152 @@
+/* অরুণি — সব পেজের সাধারণ কোড: সেশন, API, শেল (হেডার + নেভবার), ফর্ম/CRUD, হিসাব */
+const $ = id => document.getElementById(id);
+const bn = (n, d = 0) => Number(n || 0).toLocaleString('bn-BD', { minimumFractionDigits: d, maximumFractionDigits: d });
+const tk = (n, d = 0) => (n < 0 ? '−৳ ' + bn(-n, d) : '৳ ' + bn(n, d));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+const SKEY = 'aruni_sess_v4', CACHE = 'aruni_raw_v4';
+
+// ---------- সেশন ----------
+const sess = () => { try { return JSON.parse(localStorage.getItem(SKEY)); } catch (e) { return null; } };
+const me = () => (sess() || {}).me || {};
+const can = k => { const m = me(); return !!(m.admin || (k !== 'admin' && m[k])); };   // k: meal | fuel | dev | admin
+function logout() { localStorage.removeItem(SKEY); localStorage.removeItem(CACHE); location.href = 'login.html'; }
+function toast(t) { let e = $('toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.className = 'toast'; document.body.append(e); } e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 3500); }
+
+// ---------- সার্ভার ----------
+async function api(payload) {
+  try {
+    const r = await (await fetch(CONFIG.SCRIPT_URL, { method: 'POST', body: JSON.stringify({ ...payload, token: (sess() || {}).token }) })).json();
+    if (r.status === 'auth') { logout(); return r; }
+    return r;
+  } catch (e) { return { status: 'error', message: 'ইন্টারনেট সংযোগ দেখুন' }; }
+}
+async function fetchRaw() {
+  const r = await (await fetch(CONFIG.SCRIPT_URL + '?token=' + encodeURIComponent((sess() || {}).token))).json();
+  if (r.status === 'auth') { logout(); throw new Error('auth'); }
+  if (r.status === 'error') throw new Error(r.message);
+  if (r.me) localStorage.setItem(SKEY, JSON.stringify({ ...sess(), me: r.me }));   // পারমিশন বদলালে সাথে সাথে হালনাগাদ
+  return r;
+}
+
+// ---------- শেল ----------
+const IC = {
+  home: '<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+  meal: '<path d="M3 12h18a9 9 0 0 1-18 0zM8 8c0-1.5 1-1.5 1-3M12 8c0-1.5 1-1.5 1-3M16 8c0-1.5 1-1.5 1-3"/>',
+  fuel: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
+};
+const NAV = [['dash', 'index.html', 'ড্যাশবোর্ড', 'home'], ['meal', 'meals.html', 'মিল', 'meal'], ['fuel', 'fuel-deposit.html', 'জ্বালানী', 'fuel'], ['more', 'more.html', 'আরও', 'more'], ['about', 'about.html', 'পরিচিতি', 'about']];
+const TABS = {
+  meal: [['meals.html', 'মিল'], ['bazaar.html', 'বাজার'], ['meal-deposit.html', 'জমা']],
+  fuel: [['fuel-deposit.html', 'জমা'], ['fuel-expense.html', 'খরচ'], ['rent.html', 'সিট ভাড়া']]
+};
+let DATA = null, MONTH = '';
+const file = () => location.pathname.split('/').pop() || 'index.html';
+
+// start({ nav, title, sub, need, back, render }) — লগইন যাচাই, শেল বানানো, ডেটা লোড, render(D) ডাকা
+async function start(o) {
+  if (!sess() || !sess().token) { location.href = 'login.html'; return; }
+  const g = o.nav, tabs = TABS[g] || null;
+  document.body.insertAdjacentHTML('afterbegin', `
+  <header class="top"><div class="wrap top-in">
+    <a class="brand" href="index.html"><span class="logo">অ</span><span><b>অরুণি ছাত্রাবাস</b><small>${esc(CONFIG.LOCATION)}</small></span></a>
+    <div class="who"><span>${esc(me().name || '')}${me().role && me().role !== 'Member' ? ' · ' + esc(me().role) : ''}</span><button type="button" id="lo">লগআউট</button></div>
+  </div></header>
+  <nav class="nav" aria-label="প্রধান মেনু">${NAV.map(([k, h, l, i]) => `<a href="${h}"${k === g ? ' class="on" aria-current="page"' : ''}><svg class="ico" viewBox="0 0 24 24">${IC[i]}</svg><span>${l}</span></a>`).join('')}</nav>
+  <main class="wrap">${o.back ? '<a class="back" href="more.html">← আরও</a>' : ''}<h1 class="pt">${o.title}</h1>${o.sub ? `<p class="sub">${o.sub}</p>` : ''}
+    ${tabs ? `<div class="tabs">${tabs.map(([h, l]) => `<a href="${h}"${h === file() ? ' class="on"' : ''}>${l}</a>`).join('')}</div>` : ''}
+    <div id="msg" class="msg">⏳ লোড হচ্ছে…</div><div id="app" hidden></div></main>`);
+  $('lo').onclick = logout;
+  if (o.need && !can(o.need)) { $('msg').className = 'msg err'; $('msg').textContent = '🔒 এই পেজ দেখার অনুমতি আপনার নেই।'; return; }
+  const paint = raw => { DATA = normalizeData(raw); $('msg').hidden = true; $('app').hidden = false; pickMonth(); o.render(DATA); };
+  window.refresh = async () => { try { const raw = await fetchRaw(); try { localStorage.setItem(CACHE, JSON.stringify(raw)); } catch (e) { } paint(raw); } catch (e) { if (!DATA) { $('msg').hidden = false; $('msg').className = 'msg err'; $('msg').innerHTML = 'ডেটা আনা যায়নি। <button class="btn sm" onclick="refresh()">আবার চেষ্টা</button>'; } else toast('অফলাইন — আগের তথ্য দেখানো হচ্ছে'); } };
+  try { const c = localStorage.getItem(CACHE); if (c) paint(JSON.parse(c)); } catch (e) { }
+  refresh();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && DATA) refresh(); });
+}
+function pickMonth() {
+  if (MONTH === '' && window.ALL_OK) return;
+  const ms = monthsOf(DATA);
+  if (!MONTH || !ms.includes(MONTH)) MONTH = ms.includes(savedMonth()) ? savedMonth() : ms.includes(thisMonth()) ? thisMonth() : ms[0];
+}
+const monthSelect = (extra = '') => `<select id="month" aria-label="মাস">${extra}${monthsOf(DATA).map(m => `<option value="${m}"${m === MONTH ? ' selected' : ''}>${monthLabel(m)}</option>`).join('')}</select>`;
+function bindMonth(rerender) { const s = $('month'); if (s) s.onchange = () => { MONTH = s.value; if (MONTH) saveMonth(MONTH); rerender(); }; }
+
+// ---------- ফর্ম (নিচ থেকে উঠে আসা শিট) ----------
+// fields: [{k,label,type:'date|number|text|select|member', opts:[..], req, nameKey}] ; vals: প্রাথমিক মান
+function formSheet({ title, fields, vals = {}, onSave, saveLabel = 'সংরক্ষণ' }) {
+  const mem = DATA.members.filter(m => m.uid && (m.status !== 'Left' || m.uid === vals.UID));
+  const f = x => {
+    const v = vals[x.k] ?? '', a = `id="f_${x.k}" ${x.req ? 'required' : ''}`;
+    if (x.type === 'select') return `<select ${a}>${x.opts.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    if (x.type === 'member') return `<select ${a}><option value="">সদস্য নির্বাচন করুন</option>${mem.map(m => `<option value="${esc(m.uid)}"${m.uid === v ? ' selected' : ''}>${esc(m.name)} (${esc(m.uid)})</option>`).join('')}</select>`;
+    return `<input ${a} type="${x.type || 'text'}" ${x.type === 'number' ? 'inputmode="decimal" step="any" min="0"' : ''} value="${esc(v)}">`;
+  };
+  const el = document.createElement('div'); el.className = 'sheet';
+  el.innerHTML = `<form><h2>${title}</h2>${fields.map(x => `<label for="f_${x.k}">${x.label}</label>${f(x)}`).join('')}<div class="row2"><button type="button" class="btn ghost" id="fc">বাতিল</button><button class="btn" id="fs">${saveLabel}</button></div></form>`;
+  document.body.append(el);
+  const close = () => el.remove();
+  el.onclick = e => { if (e.target === el) close(); };
+  $('fc').onclick = close;
+  el.querySelector('form').onsubmit = async e => {
+    e.preventDefault();
+    const out = {}; fields.forEach(x => out[x.k] = $('f_' + x.k).value.trim());
+    $('fs').disabled = true; $('fs').textContent = 'সংরক্ষণ হচ্ছে…';
+    const ok = await onSave(out);
+    if (ok) close(); else { $('fs').disabled = false; $('fs').textContent = saveLabel; }
+  };
+}
+const memName = uid => (DATA.members.find(m => m.uid === uid) || {}).name || '';
+async function send(p, okMsg = 'সংরক্ষণ হয়েছে ✓') {
+  const r = await api(p);
+  if (r.status === 'success') { toast(okMsg); await refresh(); return true; }
+  toast('⚠️ ' + (r.message || 'সমস্যা হয়েছে')); return false;
+}
+
+// ---------- জেনারিক জমা/খরচের তালিকা (যোগ, সংশোধন, মোছা) ----------
+// cfg: { sheet, perm, list:D=>rows, fields, line:r=>{t,s,amt,cls}, toRow:(v)=>fields, fromRow:r=>vals, summary:(rows)=>html, allMonths }
+function crud(cfg) {
+  const root = $('app'), editable = can(cfg.perm);
+  let q = '';
+  const draw = () => {
+    const all = cfg.list(DATA).filter(r => cfg.allMonths && MONTH === '' ? true : ymOf(r.date) === MONTH).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b._r._row - a._r._row));
+    const rows = q ? all.filter(r => JSON.stringify(cfg.line(r)).toLowerCase().includes(q)) : all;
+    root.innerHTML = `<div class="bar">${monthSelect(cfg.allMonths ? '<option value="">সব সময়</option>' : '')}<input id="q" type="search" placeholder="🔎 খুঁজুন" value="${esc(q)}"></div>
+      ${cfg.summary ? `<div class="card">${cfg.summary(all)}</div>` : ''}
+      ${!editable ? '<div class="msg warn">👁️ আপনি শুধু দেখতে পারবেন। যোগ বা সংশোধনের অনুমতি Admin দেন।</div>' : ''}
+      <div class="card"><ul class="list">${rows.length ? rows.map((r, i) => { const l = cfg.line(r); return `<li class="item"><div class="m"><b>${l.t}</b><small>${l.s}</small></div><span class="amt ${l.cls || ''}">${l.amt}</span>${editable ? `<span class="act"><button class="btn ghost sm" data-e="${i}" aria-label="সংশোধন">✏️</button><button class="btn danger sm" data-d="${i}" aria-label="মুছুন">🗑️</button></span>` : ''}</li>`; }).join('') : '<li class="item mut">কোনো তথ্য নেই</li>'}</ul></div>
+      ${editable ? '<button class="btn fab" id="add">＋ যোগ করুন</button>' : ''}`;
+    bindMonth(draw); $('q').oninput = e => { q = e.target.value.trim().toLowerCase(); const p = e.target.selectionStart; draw(); $('q').focus(); $('q').setSelectionRange(p, p); };
+    const match = r => { const { _row, ...vals } = r._r; return { row: _row, vals }; };
+    const edit = r => formSheet({ title: 'সংশোধন', fields: cfg.fields, vals: cfg.fromRow(r), onSave: v => { const e = cfg.check && cfg.check(v); if (e) { toast('⚠️ ' + e); return false; } return send({ sheet: cfg.sheet, op: 'update', match: match(r), fields: cfg.toRow(v) }); } });
+    root.querySelectorAll('[data-e]').forEach(b => b.onclick = () => edit(rows[b.dataset.e]));
+    root.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const r = rows[b.dataset.d]; if (confirm('এই তথ্যটি মুছে ফেলবেন?\n' + cfg.line(r).t + ' — ' + cfg.line(r).amt)) send({ sheet: cfg.sheet, op: 'delete', match: match(r) }, 'মুছে ফেলা হয়েছে'); });
+    if (editable) $('add').onclick = () => formSheet({ title: cfg.addTitle || 'নতুন যোগ', fields: cfg.fields, vals: { Date: todayStr(), ...(cfg.defaults || {}) }, onSave: v => { const e = cfg.check && cfg.check(v); if (e) { toast('⚠️ ' + e); return false; } return send({ sheet: cfg.sheet, op: 'add', fields: cfg.toRow(v) }); } });
+  };
+  draw();
+}
+const memFields = (nameKey) => v => ({ UID: v.UID, [nameKey]: memName(v.UID) });
+
+// ---------- হিসাব (ড্যাশবোর্ড, তুলনা ইত্যাদির জন্য) ----------
+function calcMonth(d, M) {
+  const inM = s => ymOf(s) === M, key = r => r.uid || r.name;
+  const sumBy = (rows, f) => rows.reduce((o, r) => (o[key(r)] = (o[key(r)] || 0) + f(r), o), {});
+  const sum = (rows, f) => rows.reduce((s, r) => s + f(r), 0);
+  const all = d.members;
+  const bazaar = d.bazaar.filter(r => inM(r.date)), meals = d.meals.filter(r => inM(r.date));
+  const mm = sumBy(meals, r => r.count), dep = sumBy(d.mealDeposits.filter(r => inM(r.date)), r => r.amount);
+  const totalBazaar = sum(bazaar, r => r.amount), totalMeals = sum(meals, r => r.count), rate = totalMeals > 0 ? totalBazaar / totalMeals : 0;
+  const totalDeposit = sum(Object.values(dep).map(v => ({ v })), x => x.v);
+  const exps = d.fuelExpense.filter(r => inM(r.date)).map(r => ({ ...r, who: expenseWho(r, all, M) }));
+  const share = {}; exps.forEach(r => r.who.forEach(u => share[u] = (share[u] || 0) + r.amount / r.who.length));
+  const isRent = r => /সিট\s*ভাড়া/.test(r.note);                 // ভাড়ার জমা জ্বালানী ব্যালেন্সে ধরা হয় না — ভাড়ার জন্য আলাদা Yes/No
+  const fdep = sumBy(d.fuelDeposits.filter(r => inM(r.date) && !isRent(r)), r => r.amount);
+  const rentPaid = Object.fromEntries(d.rent.filter(r => r.month === M).map(r => [r.uid, r.paid]));
+  const people = all.filter(m => activeIn(m, M) || mm[key(m)] || dep[key(m)] || share[m.uid] || fdep[key(m)]).map(m => {
+    const mc = mm[key(m)] || 0, dp = dep[key(m)] || 0, cost = mc * rate, fs = share[m.uid] || 0, fd = fdep[key(m)] || 0;
+    return { ...m, meals: mc, mdep: dp, mcost: cost, mbal: Math.round(dp - cost), fshare: fs, fdep: fd, fbal: Math.round(fd - fs), rent: !!rentPaid[m.uid], rentAmt: SEAT_RENT[m.room] || 0, active: activeIn(m, M) };
+  });
+  return { rate, totalBazaar, totalMeals, totalDeposit, cash: totalDeposit - totalBazaar, fuelTotal: sum(exps, r => r.amount), fuelCollected: sum(Object.values(fdep).map(v => ({ v })), x => x.v), exps, people, nActive: all.filter(m => activeIn(m, M)).length };
+}
