@@ -3,12 +3,18 @@
 <body style="padding:0"><div class="login"><form class="card" id="f">
 <div style="text-align:center;margin-bottom:10px"><span class="logo" style="margin:0 auto 8px;width:56px;height:56px;font-size:1.8rem">অ</span><h1 class="pt" style="font-size:1.3rem">অরুণি ছাত্রাবাস</h1><p class="sub" style="margin:0">লগইন করুন</p></div>
 <label for="u">User ID</label><input id="u" placeholder="যেমন: uid100" autocapitalize="none" autocomplete="username" required>
-<label for="p">পাসওয়ার্ড</label><input id="p" type="password" placeholder="প্রথমবার: আপনার ফোন নম্বর" autocomplete="current-password" required>
+<label for="p">পাসওয়ার্ড</label><div class="pw"><input id="p" type="password" placeholder="প্রথমবার: আপনার ফোন নম্বর" autocomplete="current-password" required><button type="button" id="eye" aria-label="পাসওয়ার্ড দেখান" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" id="eyeIc"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 <div id="e" class="neg" style="font-size:.88rem;margin-top:8px" role="alert"></div>
 <button class="btn" id="b" style="width:100%;margin-top:12px">লগইন</button></form></div>
 <script src="assets/js/config.js"></script>
 <script>
 if (localStorage.getItem('aruni_sess_v4')) location.replace('index.html');
+document.getElementById('eye').onclick = () => {
+  const p = document.getElementById('p'), b = document.getElementById('eye'), show = p.type === 'password';
+  p.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', show ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখান');
+  document.getElementById('eyeIc').innerHTML = show ? '<path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.4-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>' : '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  p.focus();
+};
 document.getElementById('f').onsubmit = async ev => {
   ev.preventDefault();
   const b = document.getElementById('b'), e = document.getElementById('e'); b.disabled = true; b.textContent = 'যাচাই হচ্ছে…'; e.textContent = '';
