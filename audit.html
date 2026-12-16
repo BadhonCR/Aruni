@@ -14,13 +14,34 @@
 <script src="assets/js/data.js"></script>
 <script src="assets/js/core.js"></script>
 <script>
-let Q = '';
+let Q = '', U = '', N = 50;
+// সময় যে ফরম্যাটেই আসুক (14:05, 2:05 PM, ISO) → 'HH:mm:ss'
+const hms = v => {
+  const s = String(v || '').replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c));
+  if (/^\d{4}-\d\d-\d\dT/.test(s)) { const d = new Date(s); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()); }
+  const m = s.match(/(\d{1,2}):(\d\d)(?::(\d\d))?\s*([ap])?/i);
+  if (!m) return '';
+  const h = m[4] ? (+m[1] % 12) + (m[4].toLowerCase() === 'p' ? 12 : 0) : +m[1];
+  return pad2(h) + ':' + m[2] + ':' + (m[3] || '00');
+};
+const clock = t => t ? new Date('2000-01-01T' + t).toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' }) : '';
 start({ nav: 'more', back: true, title: 'অডিট লগ', sub: 'কে কখন কী পরিবর্তন করেছেন', render: function render(D) {
   if (!(can('meal') || can('fuel'))) { $('app').innerHTML = '<div class="msg err">🔒 শুধু Admin, Meal ও Fuel ম্যানেজার দেখতে পারবেন।</div>'; return; }
-  const all = [...D.audit].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-  const rows = (Q ? all.filter(r => (r.work + r.name + r.uid + r.perm).toLowerCase().includes(Q)) : all).slice(0, 300);
-  $('app').innerHTML = `<div class="bar"><input id="q" type="search" placeholder="🔎 নাম বা কাজ খুঁজুন" value="${esc(Q)}"></div><div class="card"><ul class="list">${rows.map(r => `<li class="item"><div class="m"><b style="font-weight:500">${esc(r.work)}</b><small>${esc(r.name || r.uid)} <span class="chip">${esc(r.perm)}</span> · ${esc(r.date)} ${esc(r.time)}</small></div></li>`).join('') || '<li class="item mut">কোনো লগ নেই</li>'}</ul></div>${all.length > 300 ? '<p class="sub">সর্বশেষ ৩০০টি দেখানো হচ্ছে</p>' : ''}`;
-  $('q').oninput = e => { Q = e.target.value.trim().toLowerCase(); const p = e.target.selectionStart; render(D); $('q').focus(); $('q').setSelectionRange(p, p); };
+  // নতুন পরিবর্তন উপরে; একই সময় হলে শিটের পরের সারি আগে
+  const all = D.audit.map((r, i) => ({ ...r, t: hms(r.time), i })).sort((a, b) => b.date.localeCompare(a.date) || b.t.localeCompare(a.t) || b.i - a.i);
+  const users = [...new Map(all.filter(r => r.uid).map(r => [r.uid, r.name])).entries()].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }));
+  $('app').innerHTML = `<div class="bar"><select id="u" aria-label="UID"><option value="">সকল UID</option>${users.map(([u, n]) => `<option value="${esc(u)}"${u === U ? ' selected' : ''}>${esc(u)} — ${esc(n)}</option>`).join('')}</select>
+    <select id="n" aria-label="কতটি">${[25, 50, 100, 200, 500].map(x => `<option value="${x}"${x === N ? ' selected' : ''}>সাম্প্রতিক ${bn(x)}টি</option>`).join('')}</select></div>
+    <div class="bar"><input id="q" type="search" placeholder="🔎 নাম বা কাজ খুঁজুন" value="${esc(Q)}"></div><div id="logs"></div>`;
+  const draw = () => {
+    const match = all.filter(r => (!U || r.uid === U) && (!Q || (r.work + r.name + r.uid + r.perm).toLowerCase().includes(Q)));
+    const days = new Map(); match.slice(0, N).forEach(r => days.set(r.date, [...(days.get(r.date) || []), r]));
+    $('logs').innerHTML = `<p class="sub">মোট ${bn(match.length)}টির মধ্যে ${bn(Math.min(N, match.length))}টি দেখানো হচ্ছে</p>` + ([...days].map(([d, rs]) => `<div class="card"><h2>${d ? new Date(d + 'T00:00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }) : 'তারিখ নেই'}</h2><ul class="list">${rs.map(r => `<li class="item"><div class="m"><b style="font-weight:500">${esc(r.work)}</b><small>🕒 ${clock(r.t) || esc(r.time)} · ${esc(r.name)} (${esc(r.uid)}) <span class="chip">${esc(r.perm)}</span></small></div></li>`).join('')}</ul></div>`).join('') || '<div class="card mut">কোনো লগ নেই</div>');
+  };
+  $('u').onchange = e => { U = e.target.value; draw(); };
+  $('n').onchange = e => { N = +e.target.value; draw(); };
+  $('q').oninput = e => { Q = e.target.value.trim().toLowerCase(); draw(); };
+  draw();
 } });
 </script>
 </body>
