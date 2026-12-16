@@ -14,7 +14,7 @@
 <script src="assets/js/data.js"></script>
 <script src="assets/js/core.js"></script>
 <script>
-let ED = todayStr();
+let ED = todayStr(), OPEN = false;
 start({ nav: 'meal', title: 'মিল', render: function render(D) {
   const c = calcMonth(D, MONTH), ed = can('meal');
   const cnt = {}; D.meals.filter(r => r.date === ED).forEach(r => cnt[r.uid || r.name] = r.count);
@@ -22,7 +22,7 @@ start({ nav: 'meal', title: 'মিল', render: function render(D) {
   const byDay = {}; D.meals.filter(r => ymOf(r.date) === MONTH).forEach(r => byDay[r.date] = (byDay[r.date] || 0) + r.count);
   const days = Object.keys(byDay).sort().reverse();
   $('app').innerHTML = `
-  ${ed ? `<div class="card"><h2>দৈনিক মিল এন্ট্রি</h2><label for="ed">তারিখ</label><input type="date" id="ed" value="${ED}">
+  ${ed ? !OPEN ? '<button class="btn entry-open" id="openEntry">＋ দৈনিক মিল এন্ট্রি</button>' : `<div class="card"><div class="card-head"><h2>দৈনিক মিল এন্ট্রি</h2><button type="button" class="btn ghost sm" id="closeEntry">বন্ধ করুন</button></div><label for="ed">তারিখ</label><input type="date" id="ed" value="${ED}">
     <ul class="list" style="margin-top:8px">${list.map(m => `<li class="item"><div class="m"><b>${esc(m.name)}</b><small>রুম ${bn(m.room)}</small></div><div class="stepper"><button type="button" data-s="-1" data-u="${esc(m.uid)}">−</button><input type="number" inputmode="decimal" step="0.5" min="0" data-c="${esc(m.uid)}" value="${cnt[m.uid] ?? 0}"><button type="button" data-s="1" data-u="${esc(m.uid)}">+</button></div></li>`).join('')}</ul>
     <button class="btn" id="save" style="width:100%;margin-top:10px">${bn(list.length)} জনের মিল সংরক্ষণ</button></div>`
     : '<div class="msg warn">👁️ আপনি শুধু দেখতে পারবেন। মিল যোগের অনুমতি Meal ম্যানেজারের।</div>'}
@@ -32,13 +32,16 @@ start({ nav: 'meal', title: 'মিল', render: function render(D) {
   <div class="card"><h2>দিনভিত্তিক মোট মিল</h2><ul class="list">${days.map(d => `<li class="item"><div class="m"><b>${shortDate(d)}</b></div><span class="amt">${bn(byDay[d])}</span>${ed ? `<button class="btn ghost sm" data-day="${d}">সংশোধন</button>` : ''}</li>`).join('') || '<li class="item mut">কোনো তথ্য নেই</li>'}</ul></div>`;
   bindMonth(() => render(D));
   if (!ed) return;
+  document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { ED = b.dataset.day; OPEN = true; render(D); scrollTo(0, 0); });
+  if (!OPEN) { $('openEntry').onclick = () => { OPEN = true; ED = todayStr(); render(D); }; return; }
+  $('closeEntry').onclick = () => { OPEN = false; render(D); };
   $('ed').onchange = e => { ED = e.target.value || todayStr(); render(D); };
-  document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { ED = b.dataset.day; render(D); scrollTo(0, 0); });
   document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const i = document.querySelector(`[data-c="${b.dataset.u}"]`); i.value = Math.max(0, (parseFloat(i.value) || 0) + Number(b.dataset.s)); });
   $('save').onclick = async () => {
     $('save').disabled = true;
     const records = list.map(m => ({ uid: m.uid, member: m.name, count: parseFloat(document.querySelector(`[data-c="${m.uid}"]`).value) || 0 }));
-    if (!await send({ sheet: 'Meals', date: ED, records })) $('save').disabled = false;
+    if (await send({ sheet: 'Meals', date: ED, records })) { OPEN = false; render(DATA); }
+    else $('save').disabled = false;
   };
 } });
 </script>
