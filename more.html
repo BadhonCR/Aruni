@@ -15,8 +15,8 @@
 <script src="assets/js/core.js"></script>
 <script>
 start({ nav: 'more', title: 'আরও', render() {
-  const L = [['bazar-roshid.html', '🧾', 'বাজারের রশিদ', 'রশিদ বানান (ডাটাবেজে সংযোগ নেই)'], ['devfund.html', '🏗️', 'উন্নয়ন তহবিল', 'জমা ও খরচ'], ['members.html', '👥', 'সদস্য', 'তালিকা ও যোগাযোগ'], ['managers.html', '📋', 'ম্যানেজার তালিকা', 'কোন মাসে কে ম্যানেজার'], ['compare.html', '📊', 'মাসিক তুলনা', 'আগের মাসের সঙ্গে'], ['settings.html', '⚙️', 'সেটিং', 'পাসওয়ার্ড' + (can('admin') ? ' ও পারমিশন' : '')]];
-  if (can('meal') || can('fuel')) L.splice(4, 0, ['audit.html', '🕵️', 'অডিট লগ', 'কে কখন কী বদলেছেন']);
+  const L = [['bazar-roshid.html', '🧾', 'বাজারের রশিদ', 'রশিদ বানান (ডাটাবেজে সংযোগ নেই)'], ['devfund.html', '🏗️', 'উন্নয়ন তহবিল', 'জমা ও খরচ'], ['members.html', '👥', 'সদস্য', 'তালিকা ও যোগাযোগ'], ['managers.html', '📋', 'ম্যানেজার তালিকা', 'কোন মাসে কে ম্যানেজার'], ['reports.html', '🗂️', 'রিপোর্ট (Report)', 'PDF, JPG, WebP ডাউনলোড'], ['compare.html', '📊', 'মাসিক তুলনা', 'আগের মাসের সঙ্গে'], ['settings.html', '⚙️', 'সেটিং', 'পাসওয়ার্ড' + (can('admin') ? ' ও পারমিশন' : '')]];
+  if (can('meal') || can('fuel')) L.splice(5, 0, ['audit.html', '🕵️', 'অডিট লগ', 'কে কখন কী বদলেছেন']);
   $('app').innerHTML = `<div class="menu">${L.map(([h, e, t, s]) => `<a href="${h}"><em>${e}</em>${t}<small>${s}</small></a>`).join('')}</div>`;
 } });
 </script>
