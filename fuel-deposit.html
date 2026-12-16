@@ -21,6 +21,12 @@ start({ nav: 'fuel', title: 'জ্বালানী জমা', render: functi
     toRow: v => ({ Date: v.Date, ...memFields('MemberName')(v), Amount: Number(v.Amount), Note: v.Note }),
     fromRow: r => ({ Date: r.date, UID: r.uid, Amount: r.amount, Note: r.note }),
     line: r => ({ t: esc(r.name), s: esc(shortDate(r.date)) + (r.note ? ' · ' + esc(r.note) : ''), amt: tk(r.amount), cls: 'pos' }),
+    footer: () => {
+      const ps = calcMonth(DATA, MONTH).people.filter(p => p.active || p.fdep || p.fshare).sort((a, b) => a.uid.localeCompare(b.uid, 'en', { numeric: true }));
+      const n = {}, rent = {};
+      DATA.fuelDeposits.filter(r => ymOf(r.date) === MONTH).forEach(r => { const k = r.uid || r.name; if (/সিট\s*ভাড়া/.test(r.note)) rent[k] = (rent[k] || 0) + r.amount; else n[k] = (n[k] || 0) + 1; });
+      return `<div class="card" style="margin-bottom:70px"><h2>সদস্য অনুযায়ী জ্বালানী জমার হিসাব</h2><p class="mut" style="font-size:.82rem">${monthLabel(MONTH)} · সিট ভাড়ার জমা ব্যালেন্সে ধরা হয়নি</p><ul class="list">${ps.map(p => { const k = p.uid || p.name; return `<li class="item"><div class="m"><b>${esc(p.name)} <span class="chip">${esc(p.uid)}</span></b><small>জমা ${tk(p.fdep)} (${bn(n[k])} বার) · খরচের ভাগ ${tk(Math.round(p.fshare))}${rent[k] ? ' · সিট ভাড়া ' + tk(rent[k]) : ''}</small></div><span class="amt ${p.fbal < 0 ? 'neg' : 'pos'}">${tk(p.fbal)}<small class="mut" style="display:block;font-size:.72rem;text-align:right">${p.fbal < 0 ? 'বাকি' : 'অবশিষ্ট'}</small></span></li>`; }).join('') || '<li class="item mut">কোনো তথ্য নেই</li>'}</ul></div>`;
+    },
     summary: rows => `<b>মোট জমা: ${tk(rows.reduce((s, r) => s + r.amount, 0))}</b> <span class="mut">(${bn(rows.length)}টি)</span>` });
 } });
 </script>
