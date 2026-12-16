@@ -86,7 +86,7 @@ function formSheet({ title, fields, vals = {}, onSave, saveLabel = 'সংরক
   const mem = DATA.members.filter(m => m.uid && (m.status !== 'Left' || m.uid === vals.UID));
   const f = x => {
     const v = vals[x.k] ?? '', a = `id="f_${x.k}" ${x.req ? 'required' : ''}`;
-    if (x.type === 'select') return `<select ${a}>${x.opts.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    if (x.type === 'select') return `<select ${a}>${(String(v) && !x.opts.some(o => String(o) === String(v)) ? [...x.opts, v] : x.opts).map(o => `<option${String(o) === String(v) ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
     if (x.type === 'member') return `<select ${a}><option value="">সদস্য নির্বাচন করুন</option>${(x.extra || []).map(([ev, el]) => `<option value="${esc(ev)}"${ev === v ? ' selected' : ''}>${esc(el)}</option>`).join('')}${mem.map(m => `<option value="${esc(m.uid)}"${m.uid === v ? ' selected' : ''}>${esc(m.name)} (${esc(m.uid)})</option>`).join('')}</select>`;
     return `<input ${a} type="${x.type || 'text'}" ${x.type === 'number' ? 'inputmode="decimal" step="any" min="0"' : ''} value="${esc(v)}">`;
   };
@@ -124,6 +124,7 @@ function crud(cfg) {
       ${!editable ? '<div class="msg warn">👁️ আপনি শুধু দেখতে পারবেন। যোগ বা সংশোধনের অনুমতি Admin দেন।</div>' : ''}
       <div class="card"><ul class="list">${rows.length ? rows.map((r, i) => { const l = cfg.line(r); return `<li class="item"><div class="m"><b>${l.t}</b><small>${l.s}</small></div><span class="amt ${l.cls || ''}">${l.amt}</span>${editable ? `<span class="act"><button class="btn ghost sm" data-e="${i}" aria-label="সংশোধন">✏️</button><button class="btn danger sm" data-d="${i}" aria-label="মুছুন">🗑️</button></span>` : ''}</li>`; }).join('') : '<li class="item mut">কোনো তথ্য নেই</li>'}</ul></div>
       ${editable ? '<button class="btn fab" id="add">＋ যোগ করুন</button>' : ''}`;
+    if (cfg.footer) root.insertAdjacentHTML('beforeend', cfg.footer(all));
     bindMonth(draw); $('q').oninput = e => { q = e.target.value.trim().toLowerCase(); const p = e.target.selectionStart; draw(); $('q').focus(); $('q').setSelectionRange(p, p); };
     const match = r => { const { _row, ...vals } = r._r; return { row: _row, vals }; };
     const edit = r => formSheet({ title: 'সংশোধন', fields: cfg.fields, vals: cfg.fromRow(r), onSave: v => { const e = cfg.check && cfg.check(v); if (e) { toast('⚠️ ' + e); return false; } return send({ sheet: cfg.sheet, op: 'update', match: match(r), fields: cfg.toRow(v) }); } });
