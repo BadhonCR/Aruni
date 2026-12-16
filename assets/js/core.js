@@ -57,14 +57,28 @@ async function start(o) {
   const g = o.nav, tabs = TABS[g] || null;
   document.body.insertAdjacentHTML('afterbegin', `
   <header class="top"><div class="wrap top-in">
-    <a class="brand" href="index.html"><span class="logo">অ</span><span><b>অরুণি ছাত্রাবাস</b><small>${esc(CONFIG.LOCATION)}</small></span></a>
-    <div class="who"><span>${esc(me().name || '')}${me().role && me().role !== 'Member' ? ' · ' + esc(me().role) : ''}</span><button type="button" id="lo">লগআউট</button></div>
+    <a class="brand" href="index.html"><span class="logo" aria-hidden="true">অ</span><span class="bt"><b>অরুণি ছাত্রাবাস</b><small>${esc(CONFIG.LOCATION)}</small></span></a>
+    <div class="who">
+      <button type="button" class="tbtn" id="rf" aria-label="তথ্য রিফ্রেস করুন"><svg class="ico" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
+      <button type="button" class="tbtn user" id="ub" aria-label="আমার অ্যাকাউন্ট" aria-expanded="false" aria-controls="um">${esc(Array.from(me().name || 'অ')[0])}</button>
+    </div>
+    <div class="um" id="um" hidden>
+      <div class="um-h"><b>${esc(me().name || '')}</b><small>${esc([me().role, me().uid].filter(Boolean).join(', '))}</small></div>
+      <a href="settings.html">সেটিং ও পাসওয়ার্ড</a>
+      <button type="button" id="lo">লগআউট</button>
+    </div>
   </div></header>
   <nav class="nav" aria-label="প্রধান মেনু">${NAV.map(([k, h, l, i]) => `<a href="${h}"${k === g ? ' class="on" aria-current="page"' : ''}><svg class="ico" viewBox="0 0 24 24">${IC[i]}</svg><span>${l}</span></a>`).join('')}</nav>
   <main class="wrap">${o.back ? '<a class="back" href="more.html">← আরও</a>' : ''}<h1 class="pt">${o.title}</h1>${o.sub ? `<p class="sub">${o.sub}</p>` : ''}
     ${tabs ? `<div class="tabs">${tabs.map(([h, l]) => `<a href="${h}"${h === file() ? ' class="on"' : ''}>${l}</a>`).join('')}</div>` : ''}
     <div id="msg" class="msg">⏳ লোড হচ্ছে…</div><div id="app" hidden></div></main>`);
   $('lo').onclick = logout;
+  const um = $('um'), ub = $('ub');
+  const menu = open => { um.hidden = !open; ub.setAttribute('aria-expanded', String(open)); };
+  ub.onclick = () => menu(um.hidden);
+  document.addEventListener('click', e => { if (!um.contains(e.target) && !ub.contains(e.target)) menu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !um.hidden) { menu(false); ub.focus(); } });
+  $('rf').onclick = () => window.refresh && window.refresh();
   if (o.need && !can(o.need)) { $('msg').className = 'msg err'; $('msg').textContent = '🔒 এই পেজ দেখার অনুমতি আপনার নেই।'; return; }
   const paint = raw => { DATA = normalizeData(raw); $('msg').hidden = true; $('app').hidden = false; pickMonth(); o.render(DATA); };
   window.refresh = async () => { prog.start(); try { const raw = await fetchRaw(); prog.set(95); try { localStorage.setItem(CACHE, JSON.stringify(raw)); } catch (e) { } paint(raw); prog.done(); } catch (e) { prog.done(false); if (!DATA) { $('msg').hidden = false; $('msg').className = 'msg err'; $('msg').innerHTML = 'ডেটা আনা যায়নি। <button class="btn sm" onclick="refresh()">আবার চেষ্টা</button>'; } else toast('অফলাইন — আগের তথ্য দেখানো হচ্ছে'); } };
