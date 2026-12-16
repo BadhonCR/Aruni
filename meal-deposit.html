@@ -21,6 +21,11 @@ start({ nav: 'meal', title: 'মিল জমা', render: function render(D) {
     toRow: v => ({ Date: v.Date, ...memFields('MemberName')(v), Amount: Number(v.Amount) }),
     fromRow: r => ({ Date: r.date, UID: r.uid, Amount: r.amount }),
     line: r => ({ t: esc(r.name), s: esc(shortDate(r.date)), amt: tk(r.amount), cls: 'pos' }),
+    footer: () => {
+      const ps = calcMonth(DATA, MONTH).people.filter(p => p.active || p.mdep || p.meals).sort((a, b) => a.uid.localeCompare(b.uid, 'en', { numeric: true }));
+      const n = {}; DATA.mealDeposits.filter(r => ymOf(r.date) === MONTH).forEach(r => { const k = r.uid || r.name; n[k] = (n[k] || 0) + 1; });
+      return `<div class="card" style="margin-bottom:70px"><h2>সদস্য অনুযায়ী মিল জমার হিসাব</h2><p class="mut" style="font-size:.82rem">${monthLabel(MONTH)} · মিল রেট ${tk(DATA && calcMonth(DATA, MONTH).rate, 2)}</p><ul class="list">${ps.map(p => `<li class="item"><div class="m"><b>${esc(p.name)} <span class="chip">${esc(p.uid)}</span></b><small>জমা ${tk(p.mdep)} (${bn(n[p.uid || p.name])} বার) · মিল ${bn(p.meals, p.meals % 1 ? 1 : 0)} · খরচ ${tk(Math.round(p.mcost))}</small></div><span class="amt ${p.mbal < 0 ? 'neg' : 'pos'}">${tk(p.mbal)}<small class="mut" style="display:block;font-size:.72rem;text-align:right">${p.mbal < 0 ? 'বাকি' : 'অবশিষ্ট'}</small></span></li>`).join('') || '<li class="item mut">কোনো তথ্য নেই</li>'}</ul></div>`;
+    },
     summary: rows => `<b>মোট জমা: ${tk(rows.reduce((s, r) => s + r.amount, 0))}</b> <span class="mut">(${bn(rows.length)}টি)</span>` });
 } });
 </script>
