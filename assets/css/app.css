@@ -58,6 +58,12 @@ label{display:block;font-size:.85rem;font-weight:600;margin:10px 0 4px}
 .chip{display:inline-block;font-size:.72rem;background:#e7f4f0;color:var(--brand);border-radius:99px;padding:1px 9px;font-weight:600}
 .chip.no{background:#fdecea;color:var(--neg)}.chip.f{background:#fff2dc;color:#a85a08}
 .tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:1rem}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal}th{background:#f4f8f7;color:var(--mut);font-size:.78rem}tr.total td{font-weight:700;background:#f4f8f7}
+table.fit{table-layout:fixed}table.fit th:first-child{width:32%}table.fit td:first-child{overflow-wrap:anywhere;line-height:1.3}
+@media(max-width:599px){table.fit{font-size:.82rem}table.fit th{font-size:.72rem}table.fit th,table.fit td{padding:8px 2px}table.fit .chip{padding:1px 6px}}
+.entry-open{width:100%;margin-bottom:12px;min-height:54px;font-size:1.05rem}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pages canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);box-shadow:0 4px 16px rgba(14,47,43,.14);margin-bottom:14px}
+.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom,0));z-index:44;border-radius:99px;padding:12px 20px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 @media(min-width:760px){.fab{bottom:24px}}
 .sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
