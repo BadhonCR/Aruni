@@ -83,3 +83,11 @@ table.fit{table-layout:fixed}table.fit th:first-child{width:32%}table.fit td:fir
 @media print{.top,.nav,.fab,.bar,.tabs,.btn{display:none!important}body{background:#fff;padding:0}}
 
 .pw{position:relative}.pw input{padding-right:52px}.pw button{position:absolute;right:4px;top:0;bottom:0;width:46px;background:transparent;border:0;color:var(--mut);cursor:pointer;display:grid;place-items:center}.pw button:focus-visible{outline:2px solid var(--brand);border-radius:10px}.pw .ico{width:22px;height:22px}
+
+/* সদস্য কার্ড */
+.mc{border-top:4px solid var(--brand)}.mc.left{border-top-color:var(--neg);opacity:.85}
+.mc-h{display:flex;align-items:center;gap:12px}.mc-h .av{width:56px;height:56px;font-size:1.3rem}.mc-h b{font-size:1.05rem}
+.mc-i{color:var(--mut);font-size:.86rem;margin-top:8px}
+.mc-a{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.mc-a a{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.wa{background:#0b7a3b}.btn.fb{background:#1560c0}
