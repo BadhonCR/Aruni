@@ -2,7 +2,7 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>বাজারের রশিদ — অরুণি ছাত্রাবাস, রংপুর</title>
 <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -36,6 +36,22 @@ input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--br
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:.9rem;z-index:9;max-width:90vw;text-align:center}
 .toast[hidden]{display:none}
 .hint{font-size:.8rem;color:var(--mut);margin:8px 0 0}
+
+html,body{overscroll-behavior-y:contain}
+.bar-m{display:none}
+.link{border:0;background:none;color:var(--neg);font:inherit;font-weight:600;min-height:44px;cursor:pointer}
+@media(max-width:559px){
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .wrap{padding:10px;gap:12px}.card{padding:12px;border-radius:14px}
+  input,select{font-size:16px;min-height:48px;min-width:0}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.chip{min-height:46px;padding:4px 6px;line-height:1.25}
+  .row{grid-template-columns:repeat(3,minmax(0,1fr))}.row .n{grid-column:1/3}.row .x{grid-column:3;grid-row:1;min-height:44px}
+  .bar-m{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:8;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff}
+  .bar-m b{display:block;color:var(--dawn);font-size:1.3rem;line-height:1.2}
+  .bar-m .btn{background:var(--dawn);color:var(--ink)}
+  .toast{bottom:96px}
+  .r-head{padding:14px}.r-meta{padding:8px 12px 4px}.r-table{width:calc(100% - 20px);margin:10px;font-size:.88rem}.r-total{margin:0 10px}
+}
 
 /* ===== রশিদ (এই অংশটিই ছবি হয়ে ডাউনলোড হয়) ===== */
 .receipt{background:#fff;width:100%;max-width:580px;border-radius:14px;overflow:hidden;border:1px solid var(--line);font-family:"Anek Bangla","Noto Sans Bengali",system-ui,sans-serif;color:#12201e}
@@ -83,6 +99,8 @@ input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--br
       <p class="hint">পণ্যে চাপ দিলে নিচে যোগ হবে। তালিকায় নেই এমন পণ্যের জন্য "✍️ নিজে লিখুন"। "দাম" মানে ওই পণ্যের মোট দাম।</p>
       <div class="rows" id="rows"></div>
       <div class="total-line"><span>সর্বমোট খরচ</span><b id="total">৳ ০</b></div>
+      <p class="hint">💾 লেখাগুলো এই ফোনে নিজে থেকে সেভ থাকে — পাতা রিলোড হলেও হারাবে না।</p>
+      <button type="button" class="link" id="clear">🗑️ সব মুছে নতুন রশিদ</button>
     </section>
   </main>
 
@@ -117,6 +135,7 @@ input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--br
     </article>
   </aside>
 </div>
+<div class="bar-m"><div>সর্বমোট<b id="total-m">৳ ০</b></div><button type="button" class="btn" id="dl-m">⬇️ ডাউনলোড</button></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -214,9 +233,38 @@ function render() {
   $('r-body').innerHTML = valid.length ? valid.map((i, k) => `<tr><td class="c">${toBn(k + 1)}</td><td>${esc(i.name.trim())}</td><td>${i.qty.trim() ? esc(toBn(toEn(i.qty))) + ' ' + esc(i.unit) : '—'}</td><td class="rt">${money(num(i.price))}</td></tr>`).join('')
     : '<tr><td colspan="4" class="r-empty">পণ্য যোগ করুন…</td></tr>';
   const total = items.reduce((s, i) => s + num(i.price), 0);
-  $('total').textContent = $('r-total').textContent = '৳ ' + money(total);
+  $('total').textContent = $('total-m').textContent = $('r-total').textContent = '৳ ' + money(total);
   $('fname').textContent = fileName();
+  saveDraft();
 }
+
+// ---------- খসড়া সংরক্ষণ ও ভুলে রিলোড ঠেকানো ----------
+const DRAFT = 'aruni_roshid_draft', FIELDS = ['manager', 'manager-own', 'date', 'shopper', 'shopper-own', 'mealcount', 'fmt'];
+let ready = false;
+function saveDraft() {
+  if (ready) store.set(DRAFT, JSON.stringify({ f: FIELDS.map(id => $(id).value), items }));
+}
+function restoreDraft() {
+  try {
+    const d = JSON.parse(store.get(DRAFT) || 'null'); if (!d || (!d.items.length && !d.f[5])) return;
+    FIELDS.forEach((id, i) => { if (d.f[i]) $(id).value = d.f[i]; });
+    $('own-wrap').hidden = $('shopper').value !== '__own';
+    $('manager-own-wrap').hidden = $('manager').value !== '__own';
+    d.items.forEach(it => {
+      addItem(it.name, it.unit, false);
+      const x = items[items.length - 1], r = $('rows').lastElementChild;
+      x.qty = r.querySelector('.q').value = it.qty; x.price = r.querySelector('.p').value = it.price;
+    });
+    if (d.items.length) toast('✅ আগের অসমাপ্ত রশিদ ফিরিয়ে আনা হয়েছে');
+  } catch (e) {}
+}
+const dirty = () => items.length > 0 || $('mealcount').value.trim() !== '';
+addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+$('clear').addEventListener('click', () => {
+  if (!confirm('রশিদের সব পণ্য ও মিল সংখ্যা মুছে ফেলবেন?')) return;
+  items = []; $('rows').innerHTML = ''; $('mealcount').value = ''; syncChips(); render();
+});
+$('dl-m').addEventListener('click', () => $('download').click());
 ['manager', 'manager-own', 'date', 'shopper', 'shopper-own', 'mealcount', 'fmt'].forEach(id => $(id).addEventListener('input', () => {
   if (id === 'shopper') $('own-wrap').hidden = $('shopper').value !== '__own';
   if (id === 'manager') $('manager-own-wrap').hidden = $('manager').value !== '__own';
@@ -236,7 +284,7 @@ async function makeBlob() {
   Object.assign(c.style, { position: 'fixed', left: '-9999px', top: '0', width: '560px', maxWidth: 'none', border: '0', borderRadius: '0' });
   document.body.appendChild(c);
   try {
-    const canvas = await html2canvas(c, { scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false });
+    const canvas = await html2canvas(c, { windowWidth: 1200, scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false });
     const f = $('fmt').value, mime = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[f];
     return await new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('ছবি তৈরি করা যায়নি')), mime, 0.95));
   } finally { c.remove(); }
@@ -276,9 +324,9 @@ function restoreManager() {
 
 // ---------- শুরু ----------
 (function init() {
-  const now = new Date();
-  $('date').value = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); // আজকের তারিখ
+  $('date').value = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); // আজকের তারিখ
   loadMembersFromCache(); fillShopper(); buildChips(); restoreManager();
+  restoreDraft(); ready = true;
   render();
   if (SCRIPT_URL) fetch(SCRIPT_URL).then(r => r.json()).then(d => {
     const names = (d.members || []).map(m => m.Name || m.name).filter(Boolean);
