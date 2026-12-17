@@ -79,9 +79,9 @@ function drawReport(spec) {
   if (spec.signs) {
     if (y + 70 > BOTTOM) newPage();
     const sy = Math.max(y + 52, BOTTOM - 28), sw = 190;
-    spec.signs.forEach((s, i) => { const sx = i ? W - M - sw : M; box(sx, sy, sw, 1, RC.tx); text(s, sx + sw / 2, sy + 14, { align: 'center', color: RC.mut }); });
+    spec.signs.forEach((s, i) => { const sx = i ? W - M - sw : M; box(sx, sy, sw, 1, RC.tx); text(s, sx + sw / 2, sy + 14, { align: 'center', color: RC.mut, max: sw + 40 }); });
   }
-  const made = new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
+  const made = new Date().toLocaleDateString('bn-BD', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' });
   pages.forEach((c, i) => {
     x = c.getContext('2d');
     box(M, H - 34, CW, 1, RC.line);
