@@ -14,7 +14,7 @@ function toYmd(v) {
   const s = String(v).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
   const d = new Date(s);
-  return isNaN(d) ? '' : d.getFullYear() + '-' + pad0(d.getMonth() + 1) + '-' + pad0(d.getDate());
+  return isNaN(d) ? '' : ymdBD(d);
 }
 
 // কলামের নাম ধরে মান আনে (বড়/ছোট হাত ও বাড়তি ফাঁকা উপেক্ষা করে)
