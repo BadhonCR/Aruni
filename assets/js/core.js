@@ -80,11 +80,24 @@ async function start(o) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !um.hidden) { menu(false); ub.focus(); } });
   $('rf').onclick = () => window.refresh && window.refresh();
   if (o.need && !can(o.need)) { $('msg').className = 'msg err'; $('msg').textContent = '🔒 এই পেজ দেখার অনুমতি আপনার নেই।'; return; }
-  const paint = raw => { DATA = normalizeData(raw); $('msg').hidden = true; $('app').hidden = false; pickMonth(); o.render(DATA); };
+  const paint = raw => { DATA = normalizeData(raw); $('msg').hidden = true; $('app').hidden = false; showAvatar(DATA); pickMonth(); o.render(DATA); };
   window.refresh = async () => { prog.start(); try { const raw = await fetchRaw(); prog.set(95); try { localStorage.setItem(CACHE, JSON.stringify(raw)); } catch (e) { } paint(raw); prog.done(); } catch (e) { prog.done(false); if (!DATA) { $('msg').hidden = false; $('msg').className = 'msg err'; $('msg').innerHTML = 'ডেটা আনা যায়নি। <button class="btn sm" onclick="refresh()">আবার চেষ্টা</button>'; } else toast('অফলাইন — আগের তথ্য দেখানো হচ্ছে'); } };
   try { const c = localStorage.getItem(CACHE); if (c) paint(JSON.parse(c)); } catch (e) { }
   refresh();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && DATA) refresh(); });
+}
+// হেডারের বৃত্তে নিজের ছবি; ছবি না থাকলে বা লোড না হলে নামের প্রথম বর্ণ
+function showAvatar(d) {
+  const b = $('ub'), url = (d.members.find(m => m.uid === me().uid) || {}).photo || '';
+  if (!b || b.dataset.photo === url) return;
+  b.dataset.photo = url;
+  const letter = Array.from(me().name || 'অ')[0];
+  b.textContent = letter;
+  if (!/^https:\/\/(drive|lh3)\.google(usercontent)?\.com\//.test(url)) return;
+  const img = new Image();
+  img.alt = ''; img.referrerPolicy = 'no-referrer';
+  img.onload = () => { if (b.dataset.photo === url) b.replaceChildren(img); };
+  img.src = url;
 }
 function pickMonth() {
   if (MONTH === '' && window.ALL_OK) return;
