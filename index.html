@@ -15,6 +15,12 @@
 <script src="assets/js/core.js"></script>
 <script>
 let TAB = 'meal';
+function sumBox(title, cls, inL, inV, outL, outV) {
+  const cash = inV - outV, pct = inV > 0 ? Math.round(outV / inV * 100) : (outV > 0 ? 100 : 0);
+  return `<section class="sbox ${cls}"><header><h3>${title}</h3><div><span>${cash < 0 ? 'ক্যাশ ঘাটতি' : 'হাতে ক্যাশ'}</span><b class="${cash < 0 ? 'neg' : 'pos'}">${tk(cash)}</b></div></header>
+    <div class="meter${pct > 100 ? ' over' : ''}"><i style="width:${Math.min(pct, 100)}%"></i></div><small>${inV > 0 ? 'আদায়ের ' + bn(pct) + '% খরচ হয়েছে' : 'এখনও কোনো জমা নেই'}</small>
+    <dl><div><dt>${inL}</dt><dd>${tk(inV)}</dd></div><div><dt>${outL}</dt><dd>${tk(outV)}</dd></div></dl></section>`;
+}
 start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function render(D) {
   const c = calcMonth(D, MONTH), m = c.people.find(p => p.uid === me().uid), s = sess();
   const bal = (v, pos, neg) => v >= 0 ? `<b class="pos">${tk(v)}</b><small>${pos}</small>` : `<b class="neg">${tk(-v)}</b><small>${neg}</small>`;
@@ -23,7 +29,7 @@ start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function r
   const rows = c.people.filter(p => p.active || p.meals || p.mdep || p.fshare || p.fdep);
   $('app').innerHTML = `
   ${s.tempPw ? '<div class="msg warn">🔑 আপনি এখনও ফোন নম্বরকে পাসওয়ার্ড হিসেবে ব্যবহার করছেন। <a href="settings.html"><b>সেটিং</b></a> থেকে নতুন পাসওয়ার্ড দিন।</div>' : ''}
-  <div class="bar">${monthSelect()}<button class="btn ghost" onclick="window.print()">প্রিন্ট / PDF</button></div>
+  <div class="bar">${monthSelect()}</div>
   <div class="grid">
     <div class="kpi big"><span>চলতি মাসের মিল রেট</span><b>${tk(c.rate, 2)}</b><span>মোট বাজার ${tk(c.totalBazaar)} ÷ মোট মিল ${bn(c.totalMeals)}</span></div>
     ${m ? `
@@ -34,9 +40,9 @@ start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function r
     <div class="kpi f" style="grid-column:1/-1"><span>সিট ভাড়া${m.rentAmt ? ' (' + tk(m.rentAmt) + ')' : ''}</span><b class="${m.rent ? 'pos' : 'neg'}">${m.rent ? '✅ দেওয়া হয়েছে (Yes)' : '❌ এখনও দেওয়া হয়নি (No)'}</b></div>`
     : '<div class="msg" style="grid-column:1/-1">এই মাসে আপনার ব্যক্তিগত হিসাব নেই।</div>'}
   </div>
-  <div class="card" style="margin-top:12px"><h2>মেসের সারসংক্ষেপ</h2><div class="grid g3">
-    <div class="kpi"><span>মিল জমা</span><b>${tk(c.totalDeposit)}</b></div><div class="kpi"><span>বাজার খরচ</span><b>${tk(c.totalBazaar)}</b></div><div class="kpi"><span>মিলের ক্যাশ</span><b class="${c.cash < 0 ? 'neg' : 'pos'}">${tk(c.cash)}</b></div>
-    <div class="kpi f"><span>জ্বালানী আদায়</span><b>${tk(c.fuelCollected)}</b></div><div class="kpi f"><span>জ্বালানী খরচ</span><b>${tk(c.fuelTotal)}</b></div><div class="kpi f"><span>জ্বালানী ক্যাশ</span><b class="${c.fuelCollected - c.fuelTotal < 0 ? 'neg' : 'pos'}">${tk(c.fuelCollected - c.fuelTotal)}</b></div></div></div>
+  <div class="card" style="margin-top:12px"><h2>মেসের সারসংক্ষেপ</h2><div class="sum">
+    ${sumBox('🍛 মিল', '', 'মিল জমা', c.totalDeposit, 'বাজার খরচ', c.totalBazaar)}
+    ${sumBox('⚡ জ্বালানী', 'f', 'জ্বালানী আদায়', c.fuelCollected, 'জ্বালানী খরচ', c.fuelTotal)}</div></div>
   <div class="card"><h2>সদস্যদের হিসাব <small class="mut">(টাকা)</small></h2>
     <div class="tabs"><a href="#" data-t="meal" class="${meal ? 'on' : ''}">মিল</a><a href="#" data-t="fuel" class="${meal ? '' : 'on'}">জ্বালানী</a></div>
     <div class="tbl"><table class="fit"><thead><tr>${meal ? '<th>সদস্য<th>জমা<th>মিল<th>খরচ<th>ব্যালেন্স' : '<th>সদস্য<th>শেয়ার<th>জমা<th>ব্যালেন্স<th>ভাড়া'}</tr></thead><tbody>
