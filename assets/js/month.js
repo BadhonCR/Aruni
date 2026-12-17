@@ -1,13 +1,16 @@
 // মাসভিত্তিক হিসাবের সহায়ক (সব পেজে ব্যবহারযোগ্য)
+// সব তারিখ বাংলাদেশের সময়ে (ফোনের টাইমজোন যা-ই হোক)
+const TZ = 'Asia/Dhaka';
+const ymdBD = d => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const pad2 = n => String(n).padStart(2, '0');
 // 'yyyy-MM-dd' হলে সরাসরি মাস, নইলে (পুরনো ISO তারিখ) স্থানীয় সময়ে
 function ymOf(s) {
   s = String(s || '');
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.slice(0, 7);
   const d = new Date(s);
-  return isNaN(d) ? '' : d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+  return isNaN(d) ? '' : ymdBD(d).slice(0, 7);
 }
-const thisMonth = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); };
+const thisMonth = () => ymdBD(new Date()).slice(0, 7);
 const monthLabel = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' }); };
 // ডেটায় যত মাসের তথ্য আছে + চলতি মাস, নতুন মাস আগে
 function monthsOf(d) {
