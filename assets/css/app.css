@@ -105,3 +105,15 @@ table.fit{table-layout:fixed}table.fit th:first-child{width:32%}table.fit td:fir
 .mc-a{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .mc-a a{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none}
 .btn.wa{background:#0b7a3b}.btn.fb{background:#1560c0}
+
+/* মেসের সারসংক্ষেপ */
+.sum{display:grid;gap:10px}@media(min-width:620px){.sum{grid-template-columns:1fr 1fr}}
+.sbox{border:1px solid var(--line);border-top:4px solid var(--brand);border-radius:12px;padding:12px;--c:var(--brand)}
+.sbox.f{border-top-color:var(--dawn);--c:var(--dawn)}
+.sbox header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.sbox h3{font-size:1.05rem}.sbox header div{text-align:right}.sbox header span{display:block;font-size:.75rem;color:var(--mut)}
+.sbox header b{font-size:1.55rem;line-height:1.2}
+.meter{height:8px;background:#e4ecea;border-radius:9px;overflow:hidden}.meter i{display:block;height:100%;background:var(--c)}.meter.over i{background:var(--neg)}
+.sbox small{display:block;font-size:.75rem;color:var(--mut);margin:4px 0 8px}
+.sbox dl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sbox dl div{background:var(--bg);border-radius:9px;padding:7px 10px}
+.sbox dt{font-size:.75rem;color:var(--mut)}.sbox dd{font-weight:700;font-size:1.12rem;overflow-wrap:anywhere}
