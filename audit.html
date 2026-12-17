@@ -25,7 +25,10 @@ const hms = v => {
   const h = m[4] ? (+m[1] % 12) + (m[4].toLowerCase() === 'p' ? 12 : 0) : +m[1];
   return pad2(h) + ':' + m[2] + ':' + (m[3] || '00');
 };
-const clock = t => t ? new Date('2000-01-01T' + t).toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' }) : '';
+// '14:05:09' → '০২:০৫:০৯ PM'
+const two = n => bn(n).padStart(2, '০');
+const clock = t => { if (!t) return ''; const [h, m, s] = t.split(':').map(Number); return `${two(h % 12 || 12)}:${two(m)}:${two(s)} ${h < 12 ? 'AM' : 'PM'}`; };
+const day = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }) : 'তারিখ নেই';
 start({ nav: 'more', back: true, title: 'অডিট লগ', sub: 'কে কখন কী পরিবর্তন করেছেন', render: function render(D) {
   if (!(can('meal') || can('fuel'))) { $('app').innerHTML = '<div class="msg err">🔒 শুধু Admin, Meal ও Fuel ম্যানেজার দেখতে পারবেন।</div>'; return; }
   // নতুন পরিবর্তন উপরে; একই সময় হলে শিটের পরের সারি আগে
@@ -37,7 +40,7 @@ start({ nav: 'more', back: true, title: 'অডিট লগ', sub: 'কে ক�
   const draw = () => {
     const match = all.filter(r => (!U || r.uid === U) && (!Q || (r.work + r.name + r.uid + r.perm).toLowerCase().includes(Q)));
     const days = new Map(); match.slice(0, N).forEach(r => days.set(r.date, [...(days.get(r.date) || []), r]));
-    $('logs').innerHTML = `<p class="sub">মোট ${bn(match.length)}টির মধ্যে ${bn(Math.min(N, match.length))}টি দেখানো হচ্ছে</p>` + ([...days].map(([d, rs]) => `<div class="card"><h2>${d ? new Date(d + 'T00:00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }) : 'তারিখ নেই'}</h2><ul class="list">${rs.map(r => `<li class="item"><div class="m"><b style="font-weight:500">${esc(r.work)}</b><small>${r.t ? '🕒 ' + clock(r.t) + ' · ' : ''}${esc(r.name)} (${esc(r.uid)}) <span class="chip">${esc(r.perm)}</span></small></div></li>`).join('')}</ul></div>`).join('') || '<div class="card mut">কোনো লগ নেই</div>');
+    $('logs').innerHTML = `<p class="sub">মোট ${bn(match.length)}টির মধ্যে ${bn(Math.min(N, match.length))}টি দেখানো হচ্ছে</p>` + ([...days].map(([d, rs]) => `<div class="card"><h2>${day(d)}</h2><ul class="list">${rs.map(r => `<li class="item"><div class="m"><b style="font-weight:500">${esc(r.work)}</b><small>📅 ${day(r.date)} · 🕒 ${clock(r.t) || 'সময় পাওয়া যায়নি'}<br>${esc(r.name)} (${esc(r.uid)}) <span class="chip">${esc(r.perm)}</span></small></div></li>`).join('')}</ul></div>`).join('') || '<div class="card mut">কোনো লগ নেই</div>');
   };
   $('u').onchange = e => { U = e.target.value; draw(); };
   $('n').onchange = e => { N = +e.target.value; draw(); };
