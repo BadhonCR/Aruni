@@ -13,7 +13,20 @@ const C = (t, w, a = 'right', wrap) => ({ t, w, a, wrap });
 const total = (list, f) => list.reduce((s, r) => s + f(r), 0);
 const byDate = (a, b) => (a.date || '').localeCompare(b.date || '');
 
+// ম্যানেজার তালিকা (managers.html) থেকে ওই মাসের ম্যানেজারের নাম
 function buildSpec(D, type, M) {
+  const spec = baseSpec(D, type, M);
+  if (type === 'dev') return spec;
+  const fuel = type === 'fuel' || type === 'fm', role = fuel ? 'জ্বালানী ম্যানেজার' : 'মিল ম্যানেজার';
+  const names = D.managers.filter(r => r.month === M && /fuel/i.test(r.type) === fuel).map(r => memName(r.uid) || r.name).join(', ');
+  const line = `${role}: ${names || 'নির্ধারিত নেই'}`;
+  if (type === 'mm' || type === 'fm') spec.note = line;
+  else spec.note = spec.note ? line + '   |   ' + spec.note : line;
+  if (type !== 'daily') spec.signs = [names ? `${names} (${role})` : role, 'এডমিন'];
+  return spec;
+}
+
+function baseSpec(D, type, M) {
   const title = REPORTS.find(r => r[0] === type)[1];
   if (type === 'dev') {
     const all = [...D.devFund].sort(byDate), rows = M ? all.filter(r => ymOf(r.date) === M) : all;
