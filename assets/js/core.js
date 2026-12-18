@@ -149,7 +149,8 @@ function crud(cfg) {
     root.innerHTML = `<div class="bar">${monthSelect(cfg.allMonths ? '<option value="">সব সময়</option>' : '')}<input id="q" type="search" placeholder="🔎 খুঁজুন" value="${esc(q)}"></div>
       ${cfg.summary ? `<div class="card">${cfg.summary(all)}</div>` : ''}
       ${!editable ? '<div class="msg warn">👁️ আপনি শুধু দেখতে পারবেন। যোগ বা সংশোধনের অনুমতি Admin দেন।</div>' : ''}
-      <div class="card"><ul class="list">${rows.length ? rows.map((r, i) => { const l = cfg.line(r); return `<li class="item"><div class="m"><b>${l.t}</b><small>${l.s}</small></div><span class="amt ${l.cls || ''}">${l.amt}</span>${editable ? `<span class="act"><button class="btn ghost sm" data-e="${i}" aria-label="সংশোধন">✏️</button><button class="btn danger sm" data-d="${i}" aria-label="মুছুন">🗑️</button></span>` : ''}</li>`; }).join('') : '<li class="item mut">কোনো তথ্য নেই</li>'}</ul></div>
+      ${cfg.header ? cfg.header(all) : ''}
+      <div class="card"${cfg.listTitle ? ' style="margin-bottom:70px"' : ''}>${cfg.listTitle ? `<h2>${cfg.listTitle}</h2>` : ''}<ul class="list">${rows.length ? rows.map((r, i) => { const l = cfg.line(r); return `<li class="item"><div class="m"><b>${l.t}</b><small>${l.s}</small></div><span class="amt ${l.cls || ''}">${l.amt}</span>${editable ? `<span class="act"><button class="btn ghost sm" data-e="${i}" aria-label="সংশোধন">✏️</button><button class="btn danger sm" data-d="${i}" aria-label="মুছুন">🗑️</button></span>` : ''}</li>`; }).join('') : '<li class="item mut">কোনো তথ্য নেই</li>'}</ul></div>
       ${editable ? '<button class="btn fab" id="add">＋ যোগ করুন</button>' : ''}`;
     if (cfg.footer) root.insertAdjacentHTML('beforeend', cfg.footer(all));
     bindMonth(draw); $('q').oninput = e => { q = e.target.value.trim().toLowerCase(); const p = e.target.selectionStart; draw(); $('q').focus(); $('q').setSelectionRange(p, p); };
@@ -175,7 +176,7 @@ function calcMonth(d, M) {
   const totalDeposit = sum(Object.values(dep).map(v => ({ v })), x => x.v);
   const exps = d.fuelExpense.filter(r => inM(r.date)).map(r => ({ ...r, who: expenseWho(r, all, M) }));
   const share = {}; exps.forEach(r => r.who.forEach(u => share[u] = (share[u] || 0) + r.amount / r.who.length));
-  const isRent = r => /সিট\s*ভাড়া/.test(r.note);                 // ভাড়ার জমা জ্বালানী ব্যালেন্সে ধরা হয় না — ভাড়ার জন্য আলাদা Yes/No
+  const isRent = r => /সিট\s*ভাড়া/.test(r.note);                 // ভাড়ার জমা জ্বালানী ব্যালেন্সে ধরা হয় না — ভাড়ার জন্য আলাদা Paid/Due
   const fdep = sumBy(d.fuelDeposits.filter(r => inM(r.date) && !isRent(r)), r => r.amount);
   const rentPaid = Object.fromEntries(d.rent.filter(r => r.month === M).map(r => [r.uid, r.paid]));
   const people = all.filter(m => activeIn(m, M) || mm[key(m)] || dep[key(m)] || share[m.uid] || fdep[key(m)]).map(m => {
