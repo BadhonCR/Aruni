@@ -48,7 +48,7 @@ function baseSpec(D, type, M) {
     rows: ppl.map(p => [p.name, n1(p.meals), n0(p.mdep), n0(p.mcost), balCell(p.mbal)]),
     total: ['মোট', n1(c.totalMeals), n0(c.totalDeposit), n0(total(ppl, p => p.mcost)), balCell(total(ppl, p => p.mbal))] });
   const fuelTable = (heading, rent) => ({ heading, cols: [C('সদস্য', 30, 'left'), C('জমা', 15), C('খরচ (শেয়ার)', 15), C('ব্যালেন্স', 16), ...(rent ? [C('সিট ভাড়া', 12, 'center')] : [])],
-    rows: ppl.map(p => [p.name, n0(p.fdep), n0(p.fshare), balCell(p.fbal), ...(rent ? [!p.active ? '—' : p.rent ? { v: 'Yes', c: 'pos' } : { v: 'No', c: 'neg' }] : [])]),
+    rows: ppl.map(p => [p.name, n0(p.fdep), n0(p.fshare), balCell(p.fbal), ...(rent ? [!p.active ? '—' : p.rent ? { v: 'Paid', c: 'pos' } : { v: 'Due', c: 'neg' }] : [])]),
     total: ['মোট', n0(c.fuelCollected), n0(total(ppl, p => p.fshare)), balCell(total(ppl, p => p.fbal)), ...(rent ? [bn(ppl.filter(p => p.active && p.rent).length) + ' / ' + bn(ppl.filter(p => p.active).length)] : [])] });
   const bazaarTable = heading => ({ heading, cols: [C('তারিখ', 14, 'left'), C('বাজারকারী', 24, 'left', 1), C('বিবরণ', 46, 'left', 1), C('টাকা', 14)],
     rows: bazaar.map(r => [fullDate(r.date), r.shopper || '—', r.items || '—', n0(r.amount)]), total: ['মোট', '', bn(bazaar.length) + 'টি বাজার', n0(c.totalBazaar)] });
@@ -80,7 +80,7 @@ function fullDate(s) { return s ? shortDate(s) : '—'; }
 
 async function loadFonts() {
   if (!document.fonts) return;
-  const all = Promise.all([400, 600, 700, 800].map(w => document.fonts.load(RF(14, w), 'অরুণি ০১২৩ ৳ Yes')));
+  const all = Promise.all([400, 600, 700, 800].map(w => document.fonts.load(RF(14, w), 'অরুণি ০১২৩ ৳ Paid Due')));
   try { await Promise.race([all, new Promise(r => setTimeout(r, 3000))]); } catch (e) { /* সিস্টেম ফন্ট */ }
 }
 
