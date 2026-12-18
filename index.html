@@ -37,7 +37,7 @@ start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function r
     <div class="kpi"><span>মিল ব্যালেন্স</span>${bal(m.mbal, 'জমা বেশি (ফেরত পাবেন)', 'জমা কম (দিতে হবে)')}</div>
     <div class="kpi f"><span>আমার জ্বালানী শেয়ার</span><b>${tk(m.fshare)}</b><small>জমা ${tk(m.fdep)}</small></div>
     <div class="kpi f"><span>জ্বালানী ব্যালেন্স</span>${bal(m.fbal, 'অগ্রিম/বেশি জমা', 'বাকি')}</div>
-    <div class="kpi f" style="grid-column:1/-1"><span>সিট ভাড়া${m.rentAmt ? ' (' + tk(m.rentAmt) + ')' : ''}</span><b class="${m.rent ? 'pos' : 'neg'}">${m.rent ? '✅ দেওয়া হয়েছে (Yes)' : '❌ এখনও দেওয়া হয়নি (No)'}</b></div>`
+    <div class="kpi f" style="grid-column:1/-1"><span>সিট ভাড়া${m.rentAmt ? ' (' + tk(m.rentAmt) + ')' : ''}</span><b class="${m.rent ? 'pos' : 'neg'}">${m.rent ? '✅ দেওয়া হয়েছে (Paid)' : '❌ এখনও দেওয়া হয়নি (Due)'}</b></div>`
     : '<div class="msg" style="grid-column:1/-1">এই মাসে আপনার ব্যক্তিগত হিসাব নেই।</div>'}
   </div>
   <div class="card" style="margin-top:12px"><h2>মেসের সারসংক্ষেপ</h2><div class="sum">
@@ -46,7 +46,7 @@ start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function r
   <div class="card"><h2>সদস্যদের হিসাব <small class="mut">(টাকা)</small></h2>
     <div class="tabs"><a href="#" data-t="meal" class="${meal ? 'on' : ''}">মিল</a><a href="#" data-t="fuel" class="${meal ? '' : 'on'}">জ্বালানী</a></div>
     <div class="tbl"><table class="fit"><thead><tr>${meal ? '<th>সদস্য<th>জমা<th>মিল<th>খরচ<th>ব্যালেন্স' : '<th>সদস্য<th>শেয়ার<th>জমা<th>ব্যালেন্স<th>ভাড়া'}</tr></thead><tbody>
-    ${rows.map(p => `<tr${p.uid === me().uid ? ' style="background:#fff8e6"' : ''}><td>${esc(p.name)}<td>${meal ? n0(p.mdep) + '<td>' + bn(p.meals) + '<td>' + n0(p.mcost) + `<td class="${p.mbal >= 0 ? 'pos' : 'neg'}">${n0(p.mbal)}` : n0(p.fshare) + '<td>' + n0(p.fdep) + `<td class="${p.fbal >= 0 ? 'pos' : 'neg'}">${n0(p.fbal)}<td>${p.active ? (p.rent ? '<span class="chip">Yes</span>' : '<span class="chip no">No</span>') : '—'}`}`).join('')}
+    ${rows.map(p => `<tr${p.uid === me().uid ? ' style="background:#fff8e6"' : ''}><td>${esc(p.name)}<td>${meal ? n0(p.mdep) + '<td>' + bn(p.meals) + '<td>' + n0(p.mcost) + `<td class="${p.mbal >= 0 ? 'pos' : 'neg'}">${n0(p.mbal)}` : n0(p.fshare) + '<td>' + n0(p.fdep) + `<td class="${p.fbal >= 0 ? 'pos' : 'neg'}">${n0(p.fbal)}<td>${p.active ? (p.rent ? '<span class="chip">Paid</span>' : '<span class="chip no">Due</span>') : '—'}`}`).join('')}
     </tbody></table></div></div>`;
   bindMonth(() => render(D));
   document.querySelectorAll('[data-t]').forEach(a => a.onclick = e => { e.preventDefault(); TAB = a.dataset.t; render(D); });
