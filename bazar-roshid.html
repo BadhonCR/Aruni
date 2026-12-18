@@ -28,6 +28,7 @@ input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--br
 .row .n{grid-column:1/4}.row .x{grid-column:4;grid-row:1}
 @media(min-width:560px){.row{grid-template-columns:1.6fr .8fr .9fr .9fr 44px}.row .n{grid-column:auto}.row .x{grid-column:auto;grid-row:auto}}
 .x{border:0;background:#fdecea;color:var(--neg);border-radius:10px;cursor:pointer;font-size:1.1rem}
+.travel{margin-top:14px}
 .total-line{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 14px;background:var(--ink);color:#fff;border-radius:12px;font-weight:700}
 .total-line b{color:var(--dawn);font-size:1.3rem}
 .dl{display:grid;gap:10px;grid-template-columns:1fr}@media(min-width:560px){.dl{grid-template-columns:150px 1fr 1fr}}
@@ -98,7 +99,8 @@ html,body{overscroll-behavior-y:contain}
       <div class="chips" id="chips"></div>
       <p class="hint">পণ্যে চাপ দিলে নিচে যোগ হবে। তালিকায় নেই এমন পণ্যের জন্য "✍️ নিজে লিখুন"। "দাম" মানে ওই পণ্যের মোট দাম।</p>
       <div class="rows" id="rows"></div>
-      <div class="total-line"><span>সর্বমোট খরচ</span><b id="total">৳ ০</b></div>
+      <div class="travel"><label for="travel">🚌 যাতায়ত খরচ (ঐচ্ছিক) ৳</label><input id="travel" inputmode="decimal" placeholder="যেমন: ৫০" autocomplete="off"></div>
+      <div class="total-line"><span>সর্বমোট খরচ <small id="sub-note" style="font-weight:400;opacity:.8"></small></span><b id="total">৳ ০</b></div>
       <p class="hint">💾 লেখাগুলো এই ফোনে নিজে থেকে সেভ থাকে — পাতা রিলোড হলেও হারাবে না।</p>
       <button type="button" class="link" id="clear">🗑️ সব মুছে নতুন রশিদ</button>
     </section>
@@ -217,9 +219,11 @@ const managerName = () => $('manager').value === '__own' ? $('manager-own').valu
 const dateObj = () => $('date').value ? new Date($('date').value + 'T00:00:00') : null;
 const dayName = d => d.toLocaleDateString('bn-BD', { weekday: 'long' });
 
+const travelAmt = () => num($('travel').value);
+const grandTotal = () => items.reduce((s, i) => s + num(i.price), 0) + travelAmt();
 function fileName() {
   const d = $('date').value || 'date', wd = dateObj() ? ['sun','mon','tue','wed','thu','fri','sat'][dateObj().getDay()] : '';
-  const tot = Math.round(items.reduce((s, i) => s + num(i.price), 0));
+  const tot = Math.round(grandTotal());
   return `aruni-bazar_${d}_${wd}_${tot}tk.${$('fmt').value}`;
 }
 function render() {
@@ -230,23 +234,25 @@ function render() {
   $('r-meals').textContent = $('mealcount').value.trim() ? toBn(toEn($('mealcount').value)) : '—';
   $('r-shopper').textContent = shopperName() || '—';
   const valid = items.filter(i => i.name.trim() && (i.qty.trim() || num(i.price)));
-  $('r-body').innerHTML = valid.length ? valid.map((i, k) => `<tr><td class="c">${toBn(k + 1)}</td><td>${esc(i.name.trim())}</td><td>${i.qty.trim() ? esc(toBn(toEn(i.qty))) + ' ' + esc(i.unit) : '—'}</td><td class="rt">${money(num(i.price))}</td></tr>`).join('')
+  const tv = travelAmt(), tvRow = tv > 0 ? `<tr><td class="c">${toBn(valid.length + 1)}</td><td colspan="2">🚌 যাতায়ত খরচ</td><td class="rt">${money(tv)}</td></tr>` : '';
+  $('r-body').innerHTML = valid.length || tv > 0 ? valid.map((i, k) => `<tr><td class="c">${toBn(k + 1)}</td><td>${esc(i.name.trim())}</td><td>${i.qty.trim() ? esc(toBn(toEn(i.qty))) + ' ' + esc(i.unit) : '—'}</td><td class="rt">${money(num(i.price))}</td></tr>`).join('') + tvRow
     : '<tr><td colspan="4" class="r-empty">পণ্য যোগ করুন…</td></tr>';
-  const total = items.reduce((s, i) => s + num(i.price), 0);
+  const total = grandTotal(), goods = total - tv;
+  $('sub-note').textContent = tv > 0 ? `(পণ্য ৳ ${money(goods)} + যাতায়ত ৳ ${money(tv)})` : '';
   $('total').textContent = $('total-m').textContent = $('r-total').textContent = '৳ ' + money(total);
   $('fname').textContent = fileName();
   saveDraft();
 }
 
 // ---------- খসড়া সংরক্ষণ ও ভুলে রিলোড ঠেকানো ----------
-const DRAFT = 'aruni_roshid_draft', FIELDS = ['manager', 'manager-own', 'date', 'shopper', 'shopper-own', 'mealcount', 'fmt'];
+const DRAFT = 'aruni_roshid_draft', FIELDS = ['manager', 'manager-own', 'date', 'shopper', 'shopper-own', 'mealcount', 'fmt', 'travel'];
 let ready = false;
 function saveDraft() {
   if (ready) store.set(DRAFT, JSON.stringify({ f: FIELDS.map(id => $(id).value), items }));
 }
 function restoreDraft() {
   try {
-    const d = JSON.parse(store.get(DRAFT) || 'null'); if (!d || (!d.items.length && !d.f[5])) return;
+    const d = JSON.parse(store.get(DRAFT) || 'null'); if (!d || (!d.items.length && !d.f[5] && !d.f[7])) return;
     FIELDS.forEach((id, i) => { if (d.f[i]) $(id).value = d.f[i]; });
     $('own-wrap').hidden = $('shopper').value !== '__own';
     $('manager-own-wrap').hidden = $('manager').value !== '__own';
@@ -258,14 +264,14 @@ function restoreDraft() {
     if (d.items.length) toast('✅ আগের অসমাপ্ত রশিদ ফিরিয়ে আনা হয়েছে');
   } catch (e) {}
 }
-const dirty = () => items.length > 0 || $('mealcount').value.trim() !== '';
+const dirty = () => items.length > 0 || $('mealcount').value.trim() !== '' || $('travel').value.trim() !== '';
 addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
 $('clear').addEventListener('click', () => {
-  if (!confirm('রশিদের সব পণ্য ও মিল সংখ্যা মুছে ফেলবেন?')) return;
-  items = []; $('rows').innerHTML = ''; $('mealcount').value = ''; syncChips(); render();
+  if (!confirm('রশিদের সব পণ্য, যাতায়ত খরচ ও মিল সংখ্যা মুছে ফেলবেন?')) return;
+  items = []; $('rows').innerHTML = ''; $('mealcount').value = ''; $('travel').value = ''; syncChips(); render();
 });
 $('dl-m').addEventListener('click', () => $('download').click());
-['manager', 'manager-own', 'date', 'shopper', 'shopper-own', 'mealcount', 'fmt'].forEach(id => $(id).addEventListener('input', () => {
+['manager', 'manager-own', 'date', 'shopper', 'shopper-own', 'mealcount', 'fmt', 'travel'].forEach(id => $(id).addEventListener('input', () => {
   if (id === 'shopper') $('own-wrap').hidden = $('shopper').value !== '__own';
   if (id === 'manager') $('manager-own-wrap').hidden = $('manager').value !== '__own';
   if (id === 'manager' || id === 'manager-own') store.set('aruni_manager', managerName());
@@ -276,7 +282,7 @@ $('dl-m').addEventListener('click', () => $('download').click());
 // ---------- ছবি হিসেবে ডাউনলোড ----------
 async function makeBlob() {
   if (!window.html2canvas) throw new Error('ইন্টারনেট সংযোগ নেই — ছবি তৈরির লাইব্রেরি লোড হয়নি');
-  if (!items.some(i => i.name.trim() && num(i.price))) throw new Error('অন্তত একটি পণ্যের নাম ও দাম দিন');
+  if (!items.some(i => i.name.trim() && num(i.price)) && !(travelAmt() > 0)) throw new Error('অন্তত একটি পণ্যের নাম ও দাম (বা যাতায়ত খরচ) দিন');
   await (document.fonts && document.fonts.ready);
   // নির্দিষ্ট ৫৬০px প্রস্থে অফস্ক্রিন কপি থেকে ছবি — যাতে ফোন/ডেস্কটপে একই মান আসে
   const c = $('receipt').cloneNode(true);
