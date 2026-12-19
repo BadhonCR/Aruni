@@ -39,7 +39,7 @@ const IC = {
 };
 const NAV = [['dash', 'index.html', 'ড্যাশবোর্ড', 'home'], ['meal', 'meals.html', 'মিল', 'meal'], ['fuel', 'fuel-deposit.html', 'জ্বালানী', 'fuel'], ['more', 'more.html', 'আরও', 'more'], ['about', 'about.html', 'পরিচিতি', 'about']];
 const TABS = {
-  meal: [['meals.html', 'মিল'], ['bazaar.html', 'বাজার'], ['meal-deposit.html', 'জমা']],
+  meal: [['meals.html', 'মিল'], ['bazaar.html', 'বাজার'], ['meal-deposit.html', 'জমা'], ['cook.html', 'রাধুনি']],
   fuel: [['fuel-deposit.html', 'জমা'], ['fuel-expense.html', 'খরচ'], ['rent.html', 'সিট ভাড়া']]
 };
 let DATA = null, MONTH = '';
