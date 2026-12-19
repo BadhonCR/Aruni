@@ -16,7 +16,7 @@ const monthLabel = ym => { const [y, m] = ym.split('-').map(Number); return new 
 function monthsOf(d) {
   const set = new Set([thisMonth()]);
   // d = normalizeData() এর ফল (data.js)
-  ['bazaar', 'meals', 'mealDeposits', 'fuelDeposits', 'fuelExpense'].forEach(k => (d[k] || []).forEach(r => { const m = ymOf(r.date); if (m) set.add(m); }));
+  ['bazaar', 'meals', 'mealDeposits', 'fuelDeposits', 'fuelExpense', 'cook'].forEach(k => (d[k] || []).forEach(r => { const m = ymOf(r.date); if (m) set.add(m); }));
   return [...set].sort().reverse();
 }
 const savedMonth = () => { try { return localStorage.getItem('aruni_month') || ''; } catch (e) { return ''; } };
