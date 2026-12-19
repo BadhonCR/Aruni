@@ -22,14 +22,15 @@ start({ nav: 'meal', title: 'মিল', render: function render(D) {
   const byDay = {}; D.meals.filter(r => ymOf(r.date) === MONTH).forEach(r => byDay[r.date] = (byDay[r.date] || 0) + r.count);
   const days = Object.keys(byDay).sort().reverse();
   $('app').innerHTML = `
-  ${ed ? !OPEN ? '<button class="btn entry-open" id="openEntry">＋ দৈনিক মিল এন্ট্রি</button>' : `<div class="card"><div class="card-head"><h2>দৈনিক মিল এন্ট্রি</h2><button type="button" class="btn ghost sm" id="closeEntry">বন্ধ করুন</button></div><label for="ed">তারিখ</label><input type="date" id="ed" value="${ED}">
+  ${ed ? !OPEN ? '' : `<div class="card"><div class="card-head"><h2>দৈনিক মিল এন্ট্রি</h2><button type="button" class="btn ghost sm" id="closeEntry">বন্ধ করুন</button></div><label for="ed">তারিখ</label><input type="date" id="ed" value="${ED}">
     <ul class="list" style="margin-top:8px">${list.map(m => `<li class="item"><div class="m"><b>${esc(m.name)}</b><small>রুম ${bn(m.room)}</small></div><div class="stepper"><button type="button" data-s="-1" data-u="${esc(m.uid)}">−</button><input type="number" inputmode="decimal" step="0.5" min="0" data-c="${esc(m.uid)}" value="${cnt[m.uid] ?? 0}"><button type="button" data-s="1" data-u="${esc(m.uid)}">+</button></div></li>`).join('')}</ul>
     <button class="btn" id="save" style="width:100%;margin-top:10px">${bn(list.length)} জনের মিল সংরক্ষণ</button></div>`
     : '<div class="msg warn">👁️ আপনি শুধু দেখতে পারবেন। মিল যোগের অনুমতি Meal ম্যানেজারের।</div>'}
   <div class="bar">${monthSelect()}</div>
   <div class="card"><h2>এই মাসে সদস্যভিত্তিক মিল</h2><div class="tbl"><table><thead><tr><th>সদস্য<th>মিল<th>খরচ</tr></thead><tbody>
     ${c.people.filter(p => p.meals).map(p => `<tr><td>${esc(p.name)}<td>${bn(p.meals)}<td>${tk(p.mcost)}`).join('')}<tr class="total"><td>মোট<td>${bn(c.totalMeals)}<td>${tk(c.totalBazaar)}</tbody></table></div></div>
-  <div class="card"><h2>দিনভিত্তিক মোট মিল</h2><ul class="list">${days.map(d => `<li class="item"><div class="m"><b>${shortDate(d)}</b></div><span class="amt">${bn(byDay[d])}</span>${ed ? `<button class="btn ghost sm" data-day="${d}">সংশোধন</button>` : ''}</li>`).join('') || '<li class="item mut">কোনো তথ্য নেই</li>'}</ul></div>`;
+  <div class="card" style="margin-bottom:70px"><h2>দিনভিত্তিক মোট মিল</h2><ul class="list">${days.map(d => `<li class="item"><div class="m"><b>${shortDate(d)}</b></div><span class="amt">${bn(byDay[d])}</span>${ed ? `<button class="btn ghost sm" data-day="${d}">সংশোধন</button>` : ''}</li>`).join('') || '<li class="item mut">কোনো তথ্য নেই</li>'}</ul></div>
+  ${ed && !OPEN ? '<button class="btn fab" id="openEntry">＋ যোগ করুন</button>' : ''}`;
   bindMonth(() => render(D));
   if (!ed) return;
   document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { ED = b.dataset.day; OPEN = true; render(D); scrollTo(0, 0); });
