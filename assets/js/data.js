@@ -98,7 +98,14 @@ function normalizeData(raw) {
   const devFund = rows('devFund').map(r => ({ date: toYmd(fld(r, 'Date')), ...who(r, 'MemberName'), deposit: n(fld(r, 'Deposit')), expense: n(fld(r, 'Expense')), note: NFC(fld(r, 'Note')), _r: r })).filter(r => r.deposit || r.expense);
   const managers = rows('managers').map(r => ({ month: NFC(fld(r, 'Month')).slice(0, 7), type: NFC(fld(r, 'Type')), ...who(r, 'MemberName'), _r: r })).filter(r => r.month);
   const audit = rows('audit').map(r => ({ date: toYmd(fld(r, 'Date')), time: NFC(fld(r, 'Time')), uid: NFC(fld(r, 'UID')), name: NFC(fld(r, 'Name')), work: NFC(fld(r, 'Work')), perm: NFC(fld(r, 'Permission')) }));
-  return { members, mealDeposits, bazaar, meals, dupMeals, fuelDeposits, fuelExpense, rent, devFund, managers, audit, missing, codeVersion: String(raw.codeVersion || '') };
+  // মেস পরিষ্কারের দায়িত্ব (CleaningDuty) — পুরনো Code.gs ডিপ্লয় থাকলে `cleaning` কী থাকে না (hasCleaning=false)
+  const cleaning = rows('cleaning').map(r => ({
+    id: NFC(fld(r, 'ID')), date: toYmd(fld(r, 'Date')),
+    uid1: NFC(fld(r, 'UID1')), name1: NFC(fld(r, 'Member1')), uid2: NFC(fld(r, 'UID2')), name2: NFC(fld(r, 'Member2')),
+    status: /^completed$/i.test(NFC(fld(r, 'Status'))) ? 'Completed' : 'Pending',
+    note: NFC(fld(r, 'Note')), createdBy: NFC(fld(r, 'CreatedBy')), createdAt: NFC(fld(r, 'CreatedAt')), updatedAt: NFC(fld(r, 'UpdatedAt')), _r: r
+  })).filter(r => r.id && r.date);
+  return { members, mealDeposits, bazaar, meals, dupMeals, fuelDeposits, fuelExpense, rent, devFund, managers, audit, cleaning, hasCleaning: Array.isArray(raw.cleaning), missing, codeVersion: String(raw.codeVersion || '') };
 }
 
 // একটি খরচ কাদের মধ্যে ভাগ হবে (UID তালিকা)।
