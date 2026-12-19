@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>মেস পরিষ্কারের দায়িত্ব | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+.cd-hero{background:linear-gradient(135deg,var(--ink),#145247);color:#fff;border-radius:var(--r);padding:16px;margin-bottom:12px}
+.cd-hero small{display:block;color:#bcd6d1;font-size:.8rem}
+.cd-hero h2{font-size:1.2rem;margin:2px 0 0;line-height:1.35}
+.cd-hero .none{margin-top:10px;color:#f7d9a6;font-size:.92rem}
+.cd-pp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cd-p{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border-radius:12px;padding:7px 10px 7px 7px;font-weight:600;min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.cd-p .av{width:34px;height:34px;font-size:.95rem}
+.cd{background:#fff;border:1px solid var(--line);border-left:5px solid var(--dawn);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}
+.cd.done{border-left-color:var(--pos)}
+.cd.next{box-shadow:0 0 0 2px rgba(242,163,58,.45)}
+.cd-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.cd-top b{display:block;font-size:1.02rem;line-height:1.35}
+.cd-top small{color:var(--mut);font-size:.78rem}
+.cd-tags{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.cd-ppl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}
+.cd-pl{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:7px 9px;min-width:0}
+.cd-pl .av{width:34px;height:34px;font-size:.95rem}
+.cd-pl span{min-width:0;overflow-wrap:anywhere;font-weight:600;line-height:1.3}
+.cd-pl small{display:block;color:var(--mut);font-size:.7rem;font-weight:400}
+.cd-note{background:#fff8e6;border-radius:9px;padding:6px 10px;font-size:.86rem;margin-top:6px;overflow-wrap:anywhere}
+.cd-meta{color:var(--mut);font-size:.74rem;margin-top:6px}
+.cd-a{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.cd-a .btn{flex:1 1 auto}
+.cd-list{margin-bottom:70px}
+.cd-hint .msg{margin:8px 0 0;padding:8px 10px;font-size:.84rem;text-align:left}
+.cd-hint .inf{margin-top:8px;font-size:.8rem;color:var(--mut);line-height:1.5}
+@media(max-width:380px){.cd-ppl,.cd-pp{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+// ---------- সহায়ক (সব তারিখ 'yyyy-MM-dd', বাংলাদেশ সময়; সপ্তাহের দিন UTC ধরে হিসাব, তাই ফোনের টাইমজোন বাধা নয়) ----------
+const F = { f: 'all', m: '' };
+const FILTERS = [['all', 'সব দায়িত্ব'], ['upcoming', 'আসন্ন দায়িত্ব'], ['done', 'সম্পন্ন দায়িত্ব'], ['pending', 'বাকি দায়িত্ব']];
+const dUTC = s => new Date(s + 'T00:00:00Z');
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(dUTC(s)) && dUTC(s).toISOString().slice(0, 10) === s;
+const isFri = s => isDate(s) && dUTC(s).getUTCDay() === 5;
+const addDays = (s, n) => { const d = dUTC(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const nextFriday = () => { const t = todayStr(); return addDays(t, (5 - dUTC(t).getUTCDay() + 7) % 7); };   // আজ শুক্রবার হলে আজই
+const longDate = s => dUTC(s).toLocaleDateString('bn-BD', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const nm = (uid, stored) => memName(uid) || stored || uid || '—';   // সদস্যের বর্তমান নাম; Members থেকে মুছে গেলেও সংরক্ষিত নাম থাকে
+const ini = n => esc(Array.from(n || '?')[0]);
+const creator = r => r.createdBy === 'admin' ? 'Admin' : (memName(r.createdBy) || r.createdBy || '—');
+const statusBn = s => s === 'Completed' ? '✅ Completed' : '⏳ Pending';
+// বর্তমান/আসন্ন আগে (কাছেরটি প্রথমে), পুরোনো পরে (নতুনটি প্রথমে)
+function sortDuties(rows) {
+  const t = todayStr();
+  return [...rows.filter(r => r.date >= t).sort((a, b) => a.date.localeCompare(b.date)), ...rows.filter(r => r.date < t).sort((a, b) => b.date.localeCompare(a.date))];
+}
+function ask(msgHtml, label) {
+  return new Promise(res => {
+    const el = document.createElement('div'); el.className = 'sheet';
+    el.innerHTML = `<div role="alertdialog" aria-modal="true"><h2>নিশ্চিত করুন</h2><p style="margin-top:8px;overflow-wrap:anywhere">${msgHtml}</p><div class="row2"><button type="button" class="btn ghost" id="cx">না, থাক</button><button type="button" class="btn danger" id="cy">${label}</button></div></div>`;
+    document.body.append(el);
+    const end = v => { el.remove(); res(v); };
+    el.onclick = e => { if (e.target === el) end(false); };
+    $('cx').onclick = () => end(false); $('cy').onclick = () => end(true);
+  });
+}
+// সার্ভারে পাঠানো; conflict হলে তথ্য নতুন করে আনা হয়
+async function call(p, okMsg) {
+  const r = await api({ sheet: 'CleaningDuty', ...p });
+  if (r.status === 'success') { toast(okMsg); await refresh(); return true; }
+  toast('⚠️ ' + (r.message || 'সমস্যা হয়েছে'));
+  if (r.code === 'conflict') refresh();
+  return false;
+}
+
+// ---------- যোগ / সংশোধনের ফর্ম ----------
+function dutyForm(r) {
+  const rows = DATA.cleaning, self = r ? r.id : '';
+  const active = DATA.members.filter(m => m.uid && m.status !== 'Left');
+  const list = active.map(m => ({ uid: m.uid, name: m.name }));
+  if (r) [[r.uid1, r.name1], [r.uid2, r.name2]].forEach(([u, n]) => { if (u && !list.some(x => x.uid === u)) list.push({ uid: u, name: nm(u, n) + ' (মেস ছেড়েছেন)' }); });
+  const opts = sel => `<option value="">সদস্য নির্বাচন করুন</option>${list.map(m => `<option value="${esc(m.uid)}"${m.uid === sel ? ' selected' : ''}>${esc(m.name)} (${esc(m.uid)})</option>`).join('')}`;
+  const el = document.createElement('div'); el.className = 'sheet';
+  el.innerHTML = `<form novalidate><h2>${r ? 'দায়িত্ব সংশোধন' : 'নতুন দায়িত্ব যোগ'}</h2>
+    <label for="cd_date">দায়িত্বের তারিখ (শুধু শুক্রবার)</label><input id="cd_date" type="date" value="${esc(r ? r.date : nextFriday())}">
+    <label for="cd_u1">প্রথম সদস্য</label><select id="cd_u1">${opts(r && r.uid1)}</select>
+    <label for="cd_u2">দ্বিতীয় সদস্য</label><select id="cd_u2">${opts(r && r.uid2)}</select>
+    <label for="cd_note">মন্তব্য (ঐচ্ছিক)</label><input id="cd_note" type="text" maxlength="300" value="${esc(r ? r.note : '')}">
+    <div class="cd-hint" id="cd_hint" aria-live="polite"></div>
+    <div class="row2"><button type="button" class="btn ghost" id="cd_c">বাতিল</button><button class="btn" id="cd_s">${r ? 'সংরক্ষণ' : 'যোগ করুন'}</button></div></form>`;
+  document.body.append(el);
+  const close = () => el.remove();
+  el.onclick = e => { if (e.target === el) close(); };
+  $('cd_c').onclick = close;
+
+  // ত্রুটি (সংরক্ষণ আটকায়), সতর্কতা (শুধু জানায়) ও ইতিহাস
+  const check = () => {
+    const d = $('cd_date').value, u1 = $('cd_u1').value, u2 = $('cd_u2').value, errs = [], warns = [], info = [];
+    if (d && !isFri(d)) errs.push('শুধু শুক্রবারের তারিখ দেওয়া যাবে');
+    if (u1 && u1 === u2) errs.push('একই সদস্যকে দুবার নির্বাচন করা যাবে না');
+    if (isDate(d) && rows.some(x => x.date === d && x.id !== self)) errs.push('এই তারিখে ইতিমধ্যে দায়িত্ব নির্ধারিত আছে');
+    [u1, u2].filter((u, i, a) => u && a.indexOf(u) === i).forEach(u => {
+      const mine = rows.filter(x => x.id !== self && (x.uid1 === u || x.uid2 === u)).sort((a, b) => b.date.localeCompare(a.date));
+      if (isDate(d)) { const adj = mine.find(x => x.date === addDays(d, -7) || x.date === addDays(d, 7)); if (adj) warns.push(`${nm(u)} পরপর দুই সপ্তাহ দায়িত্বে পড়ছেন (পাশের দায়িত্ব: ${shortDate(adj.date)})`); }
+      const prev = isDate(d) ? mine.find(x => x.date < d) : mine[0];
+      info.push(`<b>${esc(nm(u))}</b> — মোট ${bn(mine.length)} বার${prev ? ', সর্বশেষ আগের দায়িত্ব ' + shortDate(prev.date) : ', আগে দায়িত্ব পাননি'}`);
+    });
+    $('cd_hint').innerHTML = errs.map(m => `<div class="msg err">⛔ ${esc(m)}</div>`).join('') + warns.map(m => `<div class="msg warn">🔔 ${esc(m)}</div>`).join('') + (info.length ? `<div class="inf">${info.join('<br>')}</div>` : '');
+    return errs;
+  };
+  ['cd_date', 'cd_u1', 'cd_u2'].forEach(i => { $(i).oninput = check; $(i).onchange = check; });
+  check();
+
+  el.querySelector('form').onsubmit = async e => {
+    e.preventDefault();
+    const d = $('cd_date').value;
+    if (!isDate(d)) { toast('⚠️ তারিখ দিন'); return; }
+    if (!$('cd_u1').value || !$('cd_u2').value) { toast('⚠️ দুইজন সদস্য নির্বাচন করুন'); return; }
+    const errs = check(); if (errs.length) { toast('⚠️ ' + errs[0]); return; }
+    const b = $('cd_s'); b.disabled = true; b.textContent = 'সংরক্ষণ হচ্ছে…';
+    const fields = { Date: d, UID1: $('cd_u1').value, UID2: $('cd_u2').value, Note: $('cd_note').value.trim() };
+    const ok = await call(r ? { op: 'update', id: r.id, expectedUpdatedAt: r.updatedAt, fields } : { op: 'add', fields }, r ? 'সংশোধন হয়েছে ✓' : 'দায়িত্ব যোগ হয়েছে ✓');
+    if (ok) close(); else { b.disabled = false; b.textContent = r ? 'সংরক্ষণ' : 'যোগ করুন'; }
+  };
+}
+
+// ---------- পেজ ----------
+start({ nav: 'more', back: true, title: '🧹 মেস পরিষ্কারের দায়িত্ব', sub: 'প্রতি শুক্রবার দুইজন সদস্য মেস পরিষ্কার করবেন', render: function render(D) {
+  const admin = can('admin'), all = D.cleaning, today = todayStr(), nf = nextFriday();
+  const total = all.length, done = all.filter(r => r.status === 'Completed').length, pend = total - done;
+  const nextDuty = all.find(r => r.date === nf);
+  const months = [...new Set(all.map(r => r.date.slice(0, 7)))].sort().reverse();
+  if (F.m && !months.includes(F.m)) F.m = '';
+
+  let rows = all;
+  if (F.f === 'upcoming') rows = rows.filter(r => r.date >= today);
+  else if (F.f === 'done') rows = rows.filter(r => r.status === 'Completed');
+  else if (F.f === 'pending') rows = rows.filter(r => r.status === 'Pending');
+  if (F.m) rows = rows.filter(r => r.date.slice(0, 7) === F.m);
+  rows = sortDuties(rows);
+
+  const card = r => {
+    const n1 = nm(r.uid1, r.name1), n2 = nm(r.uid2, r.name2), up = r.date >= today, isDone = r.status === 'Completed';
+    return `<article class="cd${isDone ? ' done' : ''}${r.date === nf ? ' next' : ''}">
+      <div class="cd-top"><div><b>📅 ${esc(longDate(r.date))}</b><small>${up ? (r.date === today ? 'আজই দায়িত্বের দিন' : 'আসন্ন দায়িত্ব') : 'অতীত দায়িত্ব'}</small></div>
+        <div class="cd-tags">${r.date === nf ? '<span class="chip f">আগামী শুক্রবার</span>' : ''}<span class="chip${isDone ? '' : ' f'}">${statusBn(r.status)}</span></div></div>
+      <div class="cd-ppl"><div class="cd-pl"><span class="av">${ini(n1)}</span><span><small>প্রথম সদস্য</small>${esc(n1)}</span></div><div class="cd-pl"><span class="av">${ini(n2)}</span><span><small>দ্বিতীয় সদস্য</small>${esc(n2)}</span></div></div>
+      ${r.note ? `<div class="cd-note">📝 ${esc(r.note)}</div>` : ''}
+      <div class="cd-meta">যুক্ত করেছেন: ${esc(creator(r))}${r.createdAt ? ' · ' + esc(r.createdAt.slice(0, 10)) : ''}</div>
+      ${admin ? `<div class="cd-a"><button class="btn sm${isDone ? ' ghost' : ''}" data-s="${esc(r.id)}">${isDone ? '↩️ বাকি করুন' : '✅ সম্পন্ন করুন'}</button><button class="btn ghost sm" data-e="${esc(r.id)}" aria-label="সংশোধন">✏️ সংশোধন</button><button class="btn danger sm" data-d="${esc(r.id)}" aria-label="মুছুন">🗑️ মুছুন</button></div>` : ''}
+    </article>`;
+  };
+
+  $('app').innerHTML = `
+    ${D.hasCleaning ? '' : '<div class="msg err">⚠️ সার্ভারের Code.gs এখনও আপডেট হয়নি। নতুন Code.gs ডিপ্লয় করুন।</div>'}
+    <section class="cd-hero" aria-label="আগামী শুক্রবার">
+      <small>আগামী শুক্রবার</small><h2>📅 ${esc(longDate(nf))}</h2>
+      ${nextDuty ? `<div class="cd-pp">${[[nextDuty.uid1, nextDuty.name1], [nextDuty.uid2, nextDuty.name2]].map(([u, n]) => `<div class="cd-p"><span class="av">${ini(nm(u, n))}</span>${esc(nm(u, n))}</div>`).join('')}</div>${nextDuty.status === 'Completed' ? '<small style="margin-top:8px">✅ দায়িত্ব সম্পন্ন হয়েছে</small>' : ''}`
+        : '<div class="none">এই শুক্রবারের দায়িত্ব এখনও নির্ধারণ করা হয়নি।</div>'}
+    </section>
+    <div class="grid g3" style="margin-bottom:12px">
+      <div class="kpi"><span>মোট নির্ধারিত দায়িত্ব</span><b>${bn(total)}</b></div>
+      <div class="kpi"><span>সম্পন্ন দায়িত্ব</span><b class="pos">${bn(done)}</b></div>
+      <div class="kpi f"><span>বাকি দায়িত্ব</span><b>${bn(pend)}</b></div>
+    </div>
+    ${!admin ? '<div class="msg warn">👁️ আপনি শুধু তালিকা দেখতে পারবেন। দায়িত্ব যোগ, সংশোধন বা স্ট্যাটাস পরিবর্তন Admin করেন।</div>' : ''}
+    <div class="bar">
+      <select id="cd_f" aria-label="ফিল্টার">${FILTERS.map(([k, l]) => `<option value="${k}"${k === F.f ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      <select id="cd_m" aria-label="মাস অনুযায়ী ফিল্টার"><option value="">সব মাস</option>${months.map(m => `<option value="${m}"${m === F.m ? ' selected' : ''}>${esc(monthLabel(m))}</option>`).join('')}</select>
+    </div>
+    <div class="cd-list">${rows.length ? rows.map(card).join('') : `<div class="msg">${total ? 'এই ফিল্টারে কোনো দায়িত্ব নেই।' : '🧹 এখনও কোনো দায়িত্ব নির্ধারণ করা হয়নি।'}</div>`}</div>
+    ${admin ? '<button class="btn fab" id="cd_add">＋ নতুন দায়িত্ব</button>' : ''}`;
+
+  $('cd_f').onchange = e => { F.f = e.target.value; render(D); };
+  $('cd_m').onchange = e => { F.m = e.target.value; render(D); };
+  if (!admin) return;
+  const byId = id => all.find(r => r.id === id);
+  $('cd_add').onclick = () => dutyForm(null);
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => dutyForm(byId(b.dataset.e)));
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
+    const r = byId(b.dataset.s); b.disabled = true;
+    const ok = await call({ op: 'setstatus', id: r.id, expectedUpdatedAt: r.updatedAt, status: r.status === 'Completed' ? 'Pending' : 'Completed' }, 'স্ট্যাটাস বদলেছে ✓');
+    if (!ok) b.disabled = false;
+  });
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => {
+    const r = byId(b.dataset.d);
+    if (!await ask(`${esc(shortDate(r.date))} তারিখের দায়িত্বটি (${esc(nm(r.uid1, r.name1))}, ${esc(nm(r.uid2, r.name2))}) মুছে ফেলবেন? এটি ফেরানো যাবে না।`, 'হ্যাঁ, মুছুন')) return;
+    b.disabled = true;
+    const ok = await call({ op: 'delete', id: r.id, expectedUpdatedAt: r.updatedAt }, 'মুছে ফেলা হয়েছে');
+    if (!ok) b.disabled = false;
+  });
+} });
+</script>
+</body>
+</html>
