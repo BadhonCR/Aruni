@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>রাধুনি দিদি | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+// রাধুনি দিদির রান্নার হাজিরা: কোন দিন সকাল/দুপুর/রাত — কোন বেলা রান্না হয়েছে, কোন বেলা হয়নি।
+// দেখতে পারবেন সবাই; যোগ, সংশোধন ও মোছার অধিকার শুধু Meal ম্যানেজারের (ও Admin-এর)।
+const YES = 'রান্না হয়েছে', NO = 'রান্না হয়নি';
+const SLOTS = [['morning', 'Morning', 'সকাল'], ['noon', 'Noon', 'দুপুর'], ['night', 'Night', 'রাত']];
+const yn = b => b ? 'Yes' : 'No';
+const dayName = d => { const t = new Date(String(d).slice(0, 10) + 'T00:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('bn-BD', { weekday: 'long' }); };
+
+start({ nav: 'meal', title: 'রাধুনি দিদি', sub: 'কোন দিন কোন বেলা রান্না হয়েছে বা হয়নি', render: function render(D) {
+  const ed = can('meal');
+  const rows = D.cook.filter(r => ymOf(r.date) === MONTH).sort((a, b) => b.date.localeCompare(a.date));
+  const byDate = Object.fromEntries(D.cook.map(r => [r.date, r]));
+  const done = k => rows.filter(r => r[k]).length;
+
+  $('app').innerHTML = `<div class="bar">${monthSelect()}</div>
+  <div class="card"><h2>${monthLabel(MONTH)} — রান্নার সারাংশ</h2>
+    <p class="mut" style="font-size:.82rem;margin-bottom:6px">${bn(rows.length)} দিনের তথ্য সংরক্ষিত আছে</p>
+    <div class="tbl"><table class="fit"><thead><tr><th>বেলা<th>রান্না হয়েছে<th>রান্না হয়নি</tr></thead><tbody>
+      ${SLOTS.map(([k, , l]) => `<tr><td>${l}<td><span class="chip">${bn(done(k))} বেলা</span><td><span class="chip no">${bn(rows.length - done(k))} বেলা</span>`).join('')}
+    </tbody></table></div></div>
+  ${ed ? '' : '<div class="msg warn">👁️ আপনি শুধু দেখতে পারবেন। যোগ বা সংশোধনের অনুমতি Meal ম্যানেজারের।</div>'}
+  <div class="card" style="margin-bottom:70px"><h2>দিনভিত্তিক তালিকা</h2><ul class="list">${rows.map(r => `<li class="item"><div class="m"><b>${esc(shortDate(r.date))} <span class="mut" style="font-weight:500;font-size:.8rem">${esc(dayName(r.date))}</span></b>
+      <small style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${SLOTS.map(([k, , l]) => `<span class="chip${r[k] ? '' : ' no'}">${l} ${r[k] ? '✓ হয়েছে' : '✗ হয়নি'}</span>`).join('')}</small>${r.note ? `<small>${esc(r.note)}</small>` : ''}</div>
+      ${ed ? `<span class="act"><button class="btn ghost sm" data-e="${esc(r.date)}" aria-label="সংশোধন">✏️</button><button class="btn danger sm" data-d="${esc(r.date)}" aria-label="মুছুন">🗑️</button></span>` : ''}</li>`).join('') || '<li class="item mut">এই মাসের কোনো তথ্য নেই</li>'}</ul></div>
+  ${ed ? '<button class="btn fab" id="add">＋ যোগ করুন</button>' : ''}`;
+  bindMonth(() => render(D));
+  if (!ed) return;
+
+  const fields = [{ k: 'Date', label: 'তারিখ', type: 'date', req: 1 }, ...SLOTS.map(([, K, l]) => ({ k: K, label: l, type: 'select', opts: [YES, NO] })), { k: 'Note', label: 'মন্তব্য (ঐচ্ছিক)' }];
+  const save = v => send({ sheet: 'CookRecords', op: 'save', date: v.Date, morning: yn(v.Morning === YES), noon: yn(v.Noon === YES), night: yn(v.Night === YES), note: v.Note });
+  const valsOf = r => ({ Date: r.date, Morning: r.morning ? YES : NO, Noon: r.noon ? YES : NO, Night: r.night ? YES : NO, Note: r.note });
+
+  $('add').onclick = () => formSheet({ title: 'রাধুনি দিদির হাজিরা', fields, vals: { Date: todayStr(), Morning: YES, Noon: YES, Night: YES },
+    onSave: async v => {
+      if (!v.Date) { toast('⚠️ তারিখ দিন'); return false; }
+      if (byDate[v.Date] && !confirm(shortDate(v.Date) + ' তারিখের তথ্য আগেই আছে। নতুন তথ্য দিয়ে বদলে দেবেন?')) return false;
+      return save(v);
+    } });
+
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
+    const old = byDate[b.dataset.e];
+    formSheet({ title: 'সংশোধন', fields, vals: valsOf(old), onSave: async v => {
+      if (!v.Date) { toast('⚠️ তারিখ দিন'); return false; }
+      if (v.Date !== old.date) {   // তারিখ বদলালে পুরনো তারিখের সারি সরিয়ে নতুন তারিখে বসবে
+        if (byDate[v.Date] && !confirm(shortDate(v.Date) + ' তারিখের তথ্য আগেই আছে। নতুন তথ্য দিয়ে বদলে দেবেন?')) return false;
+        if (!await save(v)) return false;
+        return send({ sheet: 'CookRecords', op: 'delete', date: old.date }, 'সংশোধন হয়েছে ✓');
+      }
+      return save(v);
+    } });
+  });
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+    if (confirm(shortDate(b.dataset.d) + ' তারিখের রান্নার তথ্য মুছে ফেলবেন?')) send({ sheet: 'CookRecords', op: 'delete', date: b.dataset.d }, 'মুছে ফেলা হয়েছে');
+  });
+} });
+</script>
+</body>
+</html>
