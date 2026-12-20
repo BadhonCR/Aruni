@@ -109,7 +109,9 @@ function normalizeData(raw) {
   const extra = rows('extra').map(r => {
     const guests = {};
     String(fld(r, 'Guests') ?? '').split(/[\s,;|]+/).map(NFC).filter(Boolean).forEach(t => { const [u, n] = t.split(/[:=]/); const c = parseInt(n, 10); if (u && c > 0) guests[u] = (guests[u] || 0) + c; });
-    return { date: toYmd(fld(r, 'Date')), title: NFC(fld(r, 'Title')), amount: n(fld(r, 'Amount')), uids: [...new Set(String(fld(r, 'Members') ?? '').split(/[\s,;|]+/).map(NFC).filter(Boolean))], guests, note: NFC(fld(r, 'Note')), _r: r };
+    const deposits = {};   // Deposits: 'uid:টাকা' তালিকা — সেদিন যে যে টাকা জমা দিয়েছে
+    String(fld(r, 'Deposits') ?? '').split(/[\s,;|]+/).map(NFC).filter(Boolean).forEach(t => { const [u, a] = t.split(/[:=]/); const v = Number(a); if (u && v > 0) deposits[u] = (deposits[u] || 0) + v; });
+    return { date: toYmd(fld(r, 'Date')), title: NFC(fld(r, 'Title')), amount: n(fld(r, 'Amount')), deposits, uids: [...new Set(String(fld(r, 'Members') ?? '').split(/[\s,;|]+/).map(NFC).filter(Boolean))], guests, note: NFC(fld(r, 'Note')), _r: r };
   }).filter(r => r.date && r.amount);
   // রাধুনি দিদির হাজিরা (CookRecords) — প্রতি তারিখে একটি সারি; Yes = সেই বেলা রান্না হয়েছে
   const yn = v => /^(yes|true|হ্যাঁ)$/i.test(NFC(v));
