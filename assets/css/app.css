@@ -133,3 +133,75 @@ table.fit{table-layout:fixed}table.fit th:first-child{width:32%}table.fit td:fir
 .rpt-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px}
 .rpt-scroll canvas{display:block;width:100%;min-width:860px;height:auto;background:#fff}
 .rpt-hint{font-size:.78rem;color:var(--mut);margin:6px 0 0}
+
+/* ===== ড্যাশবোর্ড: আপনার ব্যক্তিগত হিসাব ===== */
+.ph{display:flex;align-items:center;gap:12px;margin:18px 2px 10px}
+.ph .av{width:46px;height:46px;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--dawn)}
+.ph h2{font-size:1.12rem;line-height:1.3}.ph small{display:block;color:var(--mut);font-size:.8rem}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pc{--t:#0b6b5a;--tb:#e3f3ee;position:relative;min-width:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 12px 12px;overflow:hidden;box-shadow:0 1px 2px rgba(14,47,43,.06),0 8px 18px -12px rgba(14,47,43,.28)}
+.pc::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:var(--t)}
+.pc.full{grid-column:1/-1}
+.pc.meal{--t:#0b6b5a;--tb:#e3f3ee}.pc.fuel{--t:#d98a12;--tb:#fff1d9}.pc.xc{--t:#c2410c;--tb:#ffe9dc}.pc.rent{--t:#3451b2;--tb:#e9eeff}
+.pc.ok{--t:#0e7a3e;--tb:#e2f5ea}.pc.bad{--t:#c0392b;--tb:#fdecea}
+.pc-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.pc-i{width:34px;height:34px;border-radius:11px;background:var(--tb);display:grid;place-items:center;font-size:1.05rem;flex-shrink:0}
+.pc-t{font-size:.84rem;font-weight:600;color:var(--mut);line-height:1.3;min-width:0}.pc-t em{font-style:normal;font-weight:500;font-size:.76rem}
+.pc-v{font-size:1.65rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.pc-s{font-size:.76rem;color:var(--mut);margin-top:4px;line-height:1.45}
+.pc-l{margin-left:auto;font-size:.8rem;font-weight:700;color:var(--brand);white-space:nowrap;padding:6px 0 6px 8px}
+.pill{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:.72rem;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--tb,#e3f3ee);color:var(--t,#0b6b5a);line-height:1.5}
+.pill.pos{background:#e2f5ea;color:var(--pos)}.pill.neg{background:#fdecea;color:var(--neg)}.pill.warnp{background:#fff1d9;color:#a85a08}.pill.mutp{background:#e4ecea;color:var(--mut)}
+.pill.lg{font-size:.84rem;padding:5px 14px;margin-top:0}
+.ms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(min-width:560px){.ms{grid-template-columns:repeat(4,1fr)}}
+.ms>div{background:var(--bg);border-radius:12px;padding:8px 10px;min-width:0}
+.ms>div.pos{background:#e9f7ef}.ms>div.neg{background:#fdf0ee}
+.ms dt{font-size:.74rem;color:var(--mut)}.ms dd{font-size:1.2rem;font-weight:800;line-height:1.3;overflow-wrap:anywhere}.ms small{display:block;font-size:.7rem;color:var(--mut)}
+tr.me td{background:#fff8e6}
+th.sx{padding:0 2px}
+th.sx button{display:inline-flex;align-items:center;justify-content:flex-end;gap:2px;width:100%;min-height:40px;padding:0 2px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+th.sx .ar{font-style:normal;font-size:.8em;opacity:.45}
+th.sx.on{color:var(--brand);background:#e7f4f0}th.sx.on .ar{opacity:1}
+.rpt-hint a{color:var(--brand);font-weight:600}
+
+/* রাধুনি দিদির রান্নার সারাংশ */
+.ck-sub{color:var(--mut);font-size:.8rem;margin:-4px 0 10px}
+.ck-none{background:var(--bg);border-radius:12px;padding:14px;text-align:center;color:var(--mut);font-size:.9rem}
+.cks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.cks>div{background:var(--bg);border-radius:12px;padding:8px 8px;text-align:center;min-width:0;border-bottom:3px solid #9fb3ae}
+.cks>div.y{background:#e9f7ef;border-bottom-color:var(--pos)}.cks>div.n{background:#fdf0ee;border-bottom-color:var(--neg)}
+.cks span{display:block;font-size:.7rem;color:var(--mut)}.cks b{font-size:1.02rem;font-weight:800}
+.cks .y b{color:var(--pos)}.cks .n b{color:var(--neg)}
+.ckr{display:grid;grid-template-columns:70px 1fr 42px;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.ckl{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.9rem}.ckl i{font-style:normal;font-size:1.1rem}
+.ckn{display:flex;justify-content:space-between;gap:6px;font-size:.72rem;font-weight:600;margin-top:4px;flex-wrap:wrap}
+.ckp{text-align:right;font-size:.92rem;color:var(--ink)}
+.meter.two{background:#f2c6c0;height:9px}.meter.two i{background:var(--pos)}
+.ck-h3{font-size:.86rem;margin:12px 0 8px;color:var(--mut)}
+.ckd{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.ckc{flex:1 0 42px;display:flex;flex-direction:column;align-items:center;gap:1px;background:var(--bg);border-radius:11px;padding:7px 2px}
+.ckc b{font-size:1rem;line-height:1.2}.ckc small{font-size:.66rem;color:var(--mut)}.ckc span{display:flex;gap:3px;margin-top:4px}
+.dt{display:inline-block;width:9px;height:9px;border-radius:50%}.dt.y{background:var(--pos)}.dt.n{background:var(--neg)}
+.ck-leg{font-size:.74rem;color:var(--mut);margin-top:8px}.ck-leg .dt{margin:0 2px 0 6px;vertical-align:middle}
+
+/* আগামী শুক্রবার মেস পরিষ্কারের দায়িত্ব */
+.cl{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px;box-shadow:0 1px 2px rgba(14,47,43,.06),0 8px 18px -12px rgba(14,47,43,.28)}
+.cl-h{display:flex;align-items:center;gap:12px;padding:14px;color:#fff;background:linear-gradient(135deg,#0e2f2b,#0b6b5a)}
+.cl-i{width:44px;height:44px;border-radius:14px;background:var(--dawn);display:grid;place-items:center;font-size:1.35rem;flex-shrink:0}
+.cl-h small{display:block;color:#bcd6d1;font-size:.76rem}.cl-h h2{font-size:1.05rem;line-height:1.35;margin:0}
+.cl-s{margin-left:auto;flex-shrink:0}.cl-s .pill{margin:0}
+.cl-b{padding:14px}
+.cl-date{display:inline-block;background:#fff6e3;color:#8a5206;border:1px solid #f2d58f;border-radius:99px;padding:3px 12px;font-size:.84rem;font-weight:700;margin-bottom:12px}
+.cl-pp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cl-p{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 8px;min-width:0}
+.cl-p .av{width:58px;height:58px;font-size:1.3rem;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--dawn)}
+.cl-p b{font-size:.94rem;line-height:1.3;overflow-wrap:anywhere;margin-top:4px}.cl-p small{font-size:.7rem;color:var(--mut)}
+.cl-none{background:var(--bg);border-radius:12px;padding:14px;text-align:center;color:var(--mut);font-size:.9rem}
+.cl-f{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:#fafcfb;font-size:.78rem;color:var(--mut)}
+.cl-f a{color:var(--brand);font-weight:700;font-size:.86rem;white-space:nowrap}
+@media(max-width:380px){.cl-pp{grid-template-columns:1fr}.cl-f span{display:none}.cl-f{justify-content:flex-end}}
+
+/* রিপোর্ট পাতা: PDF/JPG/PNG/WebP বোতাম */
+.dl4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.dl4 .btn{padding:9px 4px}
