@@ -4,8 +4,8 @@ const RF = (size, weight = 400) => `${weight} ${size}px 'Anek Bangla','Noto Sans
 
 // spec: { title, period, landscape, note, stats:[[label,value,cls]], sections:[{heading, cols:[{t,w,a,wrap}], rows:[[cell]], total:[cell], rowH, size}], signs:[] }
 // cell: লেখা অথবা { v, c:'pos'|'neg', bg }
-function drawReport(spec) {
-  const W = spec.landscape ? 1123 : 794, H = spec.landscape ? 794 : 1123, M = 32, CW = W - 2 * M, BOTTOM = H - 46, S = 2;
+function drawReport(spec, opt = {}) {   // opt: { scale: ছবির ঘনত্ব (ডিফল্ট ২), footer: false হলে পাতার নম্বর বসে না }
+  const W = spec.landscape ? 1123 : 794, H = spec.landscape ? 794 : 1123, M = 32, CW = W - 2 * M, BOTTOM = H - 46, S = opt.scale || 2;
   const pages = []; let x, y;
   const text = (s, tx, ty, { size = 12, weight = 400, color = RC.tx, align = 'left', max } = {}) => {
     let z = size; x.font = RF(z, weight);
@@ -81,16 +81,20 @@ function drawReport(spec) {
     const sy = Math.max(y + 52, BOTTOM - 28), sw = 190;
     spec.signs.forEach((s, i) => { const sx = i ? W - M - sw : M; box(sx, sy, sw, 1, RC.tx); text(s, sx + sw / 2, sy + 14, { align: 'center', color: RC.mut, max: sw + 40 }); });
   }
-  const made = new Date().toLocaleDateString('bn-BD', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' });
-  pages.forEach((c, i) => {
-    x = c.getContext('2d');
-    box(M, H - 34, CW, 1, RC.line);
-    text('প্রস্তুতের তারিখ: ' + made, M, H - 20, { size: 10.5, color: RC.mut });
-    text(`পাতা ${bn(i + 1)} / ${bn(pages.length)}`, W - M, H - 20, { size: 10.5, color: RC.mut, align: 'right' });
-  });
+  if (opt.footer !== false) stampFooters(pages);
   return pages;
 }
 
+// প্রতিটি পাতার নিচে 'প্রস্তুতের তারিখ' ও 'পাতা x / y' (একাধিক রিপোর্ট জোড়া লাগালে একসাথে ক্রমিক নম্বর বসাতে আলাদা ফাংশন)
+function stampFooters(pages) {
+  const made = new Date().toLocaleDateString('bn-BD', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' });
+  pages.forEach((c, i) => {
+    const land = c.width > c.height, W = land ? 1123 : 794, H = land ? 794 : 1123, M = 32, S = c.width / W, x = c.getContext('2d');
+    x.setTransform(S, 0, 0, S, 0, 0); x.textBaseline = 'middle'; x.fillStyle = RC.line; x.fillRect(M, H - 34, W - 2 * M, 1);
+    x.font = RF(10.5); x.fillStyle = RC.mut; x.textAlign = 'left'; x.fillText('প্রস্তুতের তারিখ: ' + made, M, H - 20);
+    x.textAlign = 'right'; x.fillText(`পাতা ${bn(i + 1)} / ${bn(pages.length)}`, W - M, H - 20);
+  });
+}
 const toBlob = (c, type) => new Promise(res => c.toBlob(res, type, 0.93));
 function saveBlob(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
