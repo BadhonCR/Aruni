@@ -13,8 +13,10 @@
 <script src="assets/js/month.js"></script>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/report-canvas.js"></script>
+<script src="assets/js/report-spec.js"></script>
 <script>
-let TAB = 'meal';
+let TAB = 'meal', RPT = { key: '', pages: null }, RUNN = 0;   // RPT: আঁকা রিপোর্টের ছবি জমানো (ট্যাব বদলালে আবার আঁকতে হয় না)
 function sumBox(title, cls, inL, inV, outL, outV) {
   const cash = inV - outV, pct = inV > 0 ? Math.round(outV / inV * 100) : (outV > 0 ? 100 : 0);
   return `<section class="sbox ${cls}"><header><h3>${title}</h3><div><span>${cash < 0 ? 'ক্যাশ ঘাটতি' : 'হাতে ক্যাশ'}</span><b class="${cash < 0 ? 'neg' : 'pos'}">${tk(cash)}</b></div></header>
@@ -27,6 +29,8 @@ start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function r
   const meal = TAB === 'meal';
   const n0 = v => (v < 0 ? '−' : '') + bn(Math.abs(v));
   const rows = c.people.filter(p => p.active || p.meals || p.mdep || p.fshare || p.fdep);
+  const mx = calcExtra(D, MONTH).byUid[me().uid];
+  const nf = nextFriday(), duty = (D.cleaning || []).find(r => r.date === nf), nmx = (u, n) => memName(u) || n || u || '—';
   $('app').innerHTML = `
   ${s.tempPw ? '<div class="msg warn">🔑 আপনি এখনও ফোন নম্বরকে পাসওয়ার্ড হিসেবে ব্যবহার করছেন। <a href="settings.html"><b>সেটিং</b></a> থেকে নতুন পাসওয়ার্ড দিন।</div>' : ''}
   <div class="bar">${monthSelect()}</div>
@@ -39,6 +43,7 @@ start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function r
     <div class="kpi f"><span>জ্বালানী ব্যালেন্স</span>${bal(m.fbal, 'অগ্রিম/বেশি জমা', 'বাকি')}</div>
     <div class="kpi f" style="grid-column:1/-1"><span>সিট ভাড়া${m.rentAmt ? ' (' + tk(m.rentAmt) + ')' : ''}</span><b class="${m.rent ? 'pos' : 'neg'}">${m.rent ? '✅ দেওয়া হয়েছে (Paid)' : '❌ এখনও দেওয়া হয়নি (Due)'}</b></div>`
     : '<div class="msg" style="grid-column:1/-1">এই মাসে আপনার ব্যক্তিগত হিসাব নেই।</div>'}
+    ${m || mx ? `<div class="kpi f" style="grid-column:1/-1"><span>🍲 বাড়তি রান্নার খরচ (মিলের বাইরে)</span><b>${tk(Math.round(mx ? mx.cost : 0))}</b><small>${mx ? bn(mx.ate) + ' বার খেয়েছেন' + (mx.guests ? ' · গেস্ট ' + bn(mx.guests) + ' মিল (আপনার হিসাবে যুক্ত)' : '') : 'এই মাসে বাড়তি রান্নায় আপনার কোনো খরচ নেই'} · <a href="extra-cook.html" style="color:var(--brand);font-weight:600">বিস্তারিত →</a></small></div>` : ''}
   </div>
   <div class="card" style="margin-top:12px"><h2>মেসের সারসংক্ষেপ</h2><div class="sum">
     ${sumBox('🍛 মিল', '', 'মিল জমা', c.totalDeposit, 'বাজার খরচ', c.totalBazaar)}
@@ -47,10 +52,29 @@ start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function r
     <div class="tabs"><a href="#" data-t="meal" class="${meal ? 'on' : ''}">মিল</a><a href="#" data-t="fuel" class="${meal ? '' : 'on'}">জ্বালানী</a></div>
     <div class="tbl"><table class="fit"><thead><tr>${meal ? '<th>সদস্য<th>জমা<th>মিল<th>খরচ<th>ব্যালেন্স' : '<th>সদস্য<th>শেয়ার<th>জমা<th>ব্যালেন্স<th>ভাড়া'}</tr></thead><tbody>
     ${rows.map(p => `<tr${p.uid === me().uid ? ' style="background:#fff8e6"' : ''}><td>${esc(p.name)}<td>${meal ? n0(p.mdep) + '<td>' + bn(p.meals) + '<td>' + n0(p.mcost) + `<td class="${p.mbal >= 0 ? 'pos' : 'neg'}">${n0(p.mbal)}` : n0(p.fshare) + '<td>' + n0(p.fdep) + `<td class="${p.fbal >= 0 ? 'pos' : 'neg'}">${n0(p.fbal)}<td>${p.active ? (p.rent ? '<span class="chip">Paid</span>' : '<span class="chip no">Due</span>') : '—'}`}`).join('')}
-    </tbody></table></div></div>`;
+    </tbody></table></div></div>
+  <section class="cd-hero" aria-label="আগামী শুক্রবার মেস পরিষ্কারের দায়িত্ব">
+    <small>🧹 আগামী শুক্রবার মেস পরিষ্কারের দায়িত্ব${nf === todayStr() ? ' (আজই)' : ''}</small><h2>📅 ${esc(longDate(nf))}</h2>
+    ${duty ? `<div class="cd-pp">${[[duty.uid1, duty.name1], [duty.uid2, duty.name2]].map(([u, n]) => `<div class="cd-p"><span class="av">${avHtml(u, nmx(u, n))}</span>${esc(nmx(u, n))}</div>`).join('')}</div>${duty.status === 'Completed' ? '<small style="margin-top:8px">✅ দায়িত্ব সম্পন্ন হয়েছে</small>' : ''}`
+      : '<div class="none">এই শুক্রবারের দায়িত্ব এখনও নির্ধারণ করা হয়নি।</div>'}
+    <a class="more" href="cleaning-duty.html">সব দায়িত্বের তালিকা →</a>
+  </section>
+  <div class="card"><h2>📊 তারিখ অনুযায়ী মাসিক মিল <small class="mut">(${esc(monthLabel(MONTH))})</small></h2>
+    <div class="rpt-scroll" id="rptBox"><div class="msg" style="margin:0;border:0">⏳ ছবি তৈরি হচ্ছে…</div></div>
+    <p class="rpt-hint">ছোট পর্দায় ডানে-বামে সরিয়ে দেখুন। ডাউনলোড করতে আরও → রিপোর্ট।</p></div>`;
   bindMonth(() => render(D));
   document.querySelectorAll('[data-t]').forEach(a => a.onclick = e => { e.preventDefault(); TAB = a.dataset.t; render(D); });
+  drawDaily(D, c);
 } });
+// reports.html-এর 'তারিখ অনুযায়ী মাসিক মিল' রিপোর্টের ছবি (একই কোডে আঁকা, তাই দুই জায়গায় একই দেখায়)
+async function drawDaily(D, c) {
+  const key = MONTH + '|' + c.people.map(p => p.uid + p.name + p.active).join() + '|' + D.meals.filter(r => ymOf(r.date) === MONTH).map(r => r.uid + r.date + r.count).join();
+  const mount = pages => { const b = $('rptBox'); if (b) b.replaceChildren(...pages); };
+  if (RPT.key === key && RPT.pages) return mount(RPT.pages);
+  const run = ++RUNN;
+  try { await loadFonts(); if (run !== RUNN) return; const pages = drawReport(buildSpec(D, 'daily', MONTH)); RPT = { key, pages }; mount(pages); }
+  catch (e) { const b = $('rptBox'); if (b) b.innerHTML = '<div class="msg err" style="margin:0">ছবি তৈরি করা যায়নি। রিফ্রেশ করে দেখুন।</div>'; }
+}
 </script>
 </body>
 </html>
