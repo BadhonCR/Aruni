@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>বাড়তি রান্না | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+.ex-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 6px}
+.ex-l{border:1px solid var(--line);border-radius:12px;max-height:42vh;overflow-y:auto}
+.ex-r{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;border-bottom:1px solid var(--line)}
+.ex-r:last-child{border:0}
+.ex-n{display:flex;align-items:center;gap:10px;margin:0;flex:1;min-width:0;font-weight:600;font-size:.95rem;cursor:pointer;min-height:46px}
+.ex-n input{width:22px;height:22px;min-height:0;flex:none;padding:0;accent-color:var(--brand)}
+.ex-n span{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.ex-n small{color:var(--mut);font-weight:400;font-size:.72rem}
+.ex-g{display:flex;align-items:center;gap:6px;flex:none}
+.ex-g small{color:var(--mut);font-size:.72rem}
+.ex-g button{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:1.2rem;font-weight:700;cursor:pointer}
+.ex-g b{min-width:22px;text-align:center}
+.ex-p{background:#fff8e6;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:.9rem;line-height:1.5}
+.ex-p.bad{background:#fdecea;color:var(--neg)}
+.ex-w{display:block;color:var(--mut);font-size:.78rem;margin-top:2px;line-height:1.45}
+</style>
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+// বাড়তি রান্না: মিলের বাইরে রাতে রান্না হলে খরচ, যারা খেয়েছে তাদের মধ্যে সমান ভাগ হয়।
+// কারও গেস্ট খেলে গেস্টের ভাগও একটি ভাগ ধরা হয় এবং তা যার গেস্ট তার হিসাবে যুক্ত হয়।
+// দেখতে পারবেন সবাই; যোগ, সংশোধন ও মোছার অধিকার শুধু Meal ম্যানেজারের (ও Admin-এর)।
+const byUidNum = (a, b) => a.uid.localeCompare(b.uid, 'en', { numeric: true });
+
+function entryForm(e) {
+  const keep = new Set(e ? [...e.uids, ...Object.keys(e.guests)] : []);
+  const list = DATA.members.filter(m => m.uid && (m.status !== 'Left' || keep.has(m.uid))).map(m => ({ uid: m.uid, name: m.name })).sort(byUidNum);
+  keep.forEach(u => { if (!list.some(m => m.uid === u)) list.push({ uid: u, name: u + ' (সদস্য তালিকায় নেই)' }); });
+  const el = document.createElement('div'); el.className = 'sheet';
+  el.innerHTML = `<form novalidate><h2>${e ? 'রান্নার হিসাব সংশোধন' : 'নতুন রান্নার হিসাব'}</h2>
+    <label for="ex_d">তারিখ</label><input id="ex_d" type="date" value="${esc(e ? e.date : todayStr())}">
+    <label for="ex_t">কী রান্না হয়েছে (ঐচ্ছিক)</label><input id="ex_t" type="text" maxlength="100" value="${esc(e ? e.title : '')}" placeholder="যেমন: খিচুড়ি, ডিম ভুনা">
+    <label for="ex_a">মোট খরচ (টাকা)</label><input id="ex_a" type="number" inputmode="decimal" step="any" min="0" value="${e ? esc(e.amount) : ''}">
+    <div class="ex-h"><b>কারা খেয়েছে ও কার কয়টি গেস্ট</b><button type="button" class="btn ghost sm" id="ex_all">সবাই</button></div>
+    <div class="ex-l">${list.map(m => `<div class="ex-r" data-u="${esc(m.uid)}" data-g="${e && e.guests[m.uid] || 0}">
+      <label class="ex-n"><input type="checkbox"${e && e.uids.includes(m.uid) ? ' checked' : ''} aria-label="${esc(m.name)} খেয়েছে"><span>${esc(m.name)} <small>${esc(m.uid)}</small></span></label>
+      <div class="ex-g"><small>গেস্ট</small><button type="button" data-m aria-label="গেস্ট কমান">−</button><b>${e && e.guests[m.uid] || 0}</b><button type="button" data-p aria-label="গেস্ট বাড়ান">+</button></div></div>`).join('')}</div>
+    <div class="ex-p" id="ex_pv" aria-live="polite"></div>
+    <label for="ex_n">মন্তব্য (ঐচ্ছিক)</label><input id="ex_n" type="text" maxlength="300" value="${esc(e ? e.note : '')}">
+    <div class="row2"><button type="button" class="btn ghost" id="ex_c">বাতিল</button><button class="btn" id="ex_s">${e ? 'সংরক্ষণ' : 'যোগ করুন'}</button></div></form>`;
+  document.body.append(el);
+  const close = () => el.remove(), rows = [...el.querySelectorAll('.ex-r')];
+  el.onclick = ev => { if (ev.target === el) close(); };
+  $('ex_c').onclick = close;
+  const read = () => {
+    const eat = rows.filter(r => r.querySelector('input').checked).map(r => r.dataset.u);
+    const gs = rows.map(r => [r.dataset.u, Number(r.dataset.g)]).filter(([, n]) => n > 0);
+    return { eat, gs, units: eat.length + gs.reduce((s, [, n]) => s + n, 0), amt: Number($('ex_a').value) || 0 };
+  };
+  const preview = () => {
+    const { eat, gs, units, amt } = read(), gt = gs.reduce((s, [, n]) => s + n, 0), pv = $('ex_pv');
+    pv.classList.toggle('bad', !units);
+    pv.innerHTML = !units ? 'কমপক্ষে একজন সদস্য বা একটি গেস্ট বাছুন।'
+      : `মোট <b>${bn(units)}</b> ভাগ (সদস্য ${bn(eat.length)}${gt ? ' + গেস্ট ' + bn(gt) : ''})` + (amt > 0 ? ` · জনপ্রতি <b>${tk(amt / units, 2)}</b>` : '');
+  };
+  rows.forEach(r => {
+    const b = r.querySelector('b'), set = n => { n = Math.max(0, Math.min(20, n)); r.dataset.g = n; b.textContent = n; preview(); };
+    r.querySelector('[data-m]').onclick = () => set(Number(r.dataset.g) - 1);
+    r.querySelector('[data-p]').onclick = () => set(Number(r.dataset.g) + 1);
+    r.querySelector('input').onchange = preview;
+  });
+  $('ex_all').onclick = () => { const all = rows.every(r => r.querySelector('input').checked); rows.forEach(r => r.querySelector('input').checked = !all); preview(); };
+  $('ex_a').oninput = preview; preview();
+
+  el.querySelector('form').onsubmit = async ev => {
+    ev.preventDefault();
+    const d = $('ex_d').value, { eat, gs, units, amt } = read();
+    if (!d) return toast('⚠️ তারিখ দিন');
+    if (!(amt > 0)) return toast('⚠️ মোট খরচের পরিমাণ দিন');
+    if (!units) return toast('⚠️ কমপক্ষে একজন সদস্য বা গেস্ট বাছুন');
+    const b = $('ex_s'); b.disabled = true; b.textContent = 'সংরক্ষণ হচ্ছে…';
+    const fields = { Date: d, Title: $('ex_t').value.trim(), Amount: amt, Members: eat.join(','), Guests: gs.map(([u, n]) => u + ':' + n).join(','), Note: $('ex_n').value.trim() };
+    let p;
+    if (e) { const { _row, ...vals } = e._r; p = { sheet: 'ExtraCooking', op: 'update', match: { row: _row, vals }, fields }; }
+    else p = { sheet: 'ExtraCooking', op: 'add', fields };
+    if (await send(p, e ? 'সংশোধন হয়েছে ✓' : 'হিসাব যোগ হয়েছে ✓')) close(); else { b.disabled = false; b.textContent = e ? 'সংরক্ষণ' : 'যোগ করুন'; }
+  };
+}
+
+start({ nav: 'fuel', title: 'বাড়তি রান্না', sub: 'মিলের বাইরে রাতের রান্না — খরচ যারা খেয়েছে তাদের মধ্যে সমান ভাগ', render: function render(D) {
+  const ed = can('meal'), x = calcExtra(D, MONTH), list = [...x.entries].reverse();
+  const me_ = me().uid, sumP = k => x.people.reduce((s, p) => s + p[k], 0);
+  $('app').innerHTML = `${D.hasExtra ? '' : '<div class="msg err">⚠️ সার্ভারের Code.js এখনও আপডেট হয়নি। নতুন Code.js ডিপ্লয় করুন।</div>'}
+  <div class="bar">${monthSelect()}</div>
+  <div class="card"><b>মোট খরচ: ${tk(x.total)}</b> <span class="mut">(${bn(x.entries.length)} বার রান্না)</span></div>
+  ${ed ? '' : '<div class="msg warn">👁️ আপনি শুধু দেখতে পারবেন। যোগ বা সংশোধনের অধিকার Meal ম্যানেজারের।</div>'}
+  <div class="card"><h2>সদস্য অনুযায়ী হিসাব</h2><p class="mut" style="font-size:.82rem;margin-bottom:4px">${esc(monthLabel(MONTH))} · গেস্টের খরচ যার গেস্ট তার নামে যুক্ত</p>
+    <ul class="list">${x.people.map(p => `<li class="item"${p.uid === me_ ? ' style="background:#fff8e6;border-radius:10px;padding-left:8px;padding-right:8px"' : ''}><div class="m"><b>${esc(p.name)} <span class="chip">${esc(p.uid)}</span></b><small>${bn(p.ate)} বার খেয়েছেন${p.guests ? ' · গেস্ট ' + bn(p.guests) + ' মিল' : ''}</small></div><span class="amt">${tk(Math.round(p.cost))}</span></li>`).join('') || '<li class="item mut">এই মাসে কোনো তথ্য নেই</li>'}
+    ${x.people.length ? `<li class="item" style="font-weight:700"><div class="m"><b>মোট</b><small>${bn(sumP('ate'))} বার খাওয়া · গেস্ট ${bn(sumP('guests'))} মিল</small></div><span class="amt">${tk(x.total)}</span></li>` : ''}</ul></div>
+  <div class="card" style="margin-bottom:70px"><h2>রান্নার তালিকা</h2><ul class="list">${list.map((e, i) => `<li class="item"><div class="m"><b>${esc(shortDate(e.date))} · ${esc(e.title || 'বাড়তি রান্না')}</b>
+      <small>জনপ্রতি ${tk(e.unit, 2)} · মোট ${bn(e.units)} ভাগ</small>
+      <span class="ex-w">খেয়েছেন: ${e.who.map(w => esc(w.name) + (w.guests ? ' (+' + bn(w.guests) + ' গেস্ট)' : '') + (w.ate ? '' : ' (শুধু গেস্ট)')).join(', ')}</span>${e.note ? `<span class="ex-w">📝 ${esc(e.note)}</span>` : ''}</div>
+      <span class="amt">${tk(e.amount)}</span>${ed ? `<span class="act"><button class="btn ghost sm" data-e="${i}" aria-label="সংশোধন">✏️</button><button class="btn danger sm" data-d="${i}" aria-label="মুছুন">🗑️</button></span>` : ''}</li>`).join('') || '<li class="item mut">এই মাসে কোনো বাড়তি রান্নার হিসাব নেই</li>'}</ul></div>
+  ${ed ? '<button class="btn fab" id="add">＋ যোগ করুন</button>' : ''}`;
+  bindMonth(() => render(D));
+  if (!ed) return;
+  $('add').onclick = () => entryForm(null);
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => entryForm(list[b.dataset.e]));
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+    const e = list[b.dataset.d], { _row, ...vals } = e._r;
+    if (confirm(shortDate(e.date) + ' তারিখের ' + (e.title || 'বাড়তি রান্না') + ' (' + tk(e.amount) + ') মুছে ফেলবেন?')) send({ sheet: 'ExtraCooking', op: 'delete', match: { row: _row, vals } }, 'মুছে ফেলা হয়েছে');
+  });
+} });
+</script>
+</body>
+</html>
