@@ -15,8 +15,7 @@
 <script src="assets/js/core.js"></script>
 <script>
 let F = 'active', Q = '';
-const first = n => { try { return [...new Intl.Segmenter('bn', { granularity: 'grapheme' }).segment(n)][0].segment; } catch (e) { return Array.from(n)[0] || '?'; } };
-const photoOk = u => /^https:\/\/(drive|lh3)\.google(usercontent)?\.com\//.test(u);
+// photoOk ও firstCh core.js-তেই আছে; এখানে আবার const ঘোষণা করলে পুরো স্ক্রিপ্ট SyntaxError-এ থেমে যায় (পাতা ফাঁকা থাকে)
 const fbUrl = v => /^https?:\/\//i.test(v) ? v : 'https://facebook.com/' + encodeURIComponent(v.replace(/^@/, ''));
 // ফোন নম্বর → WhatsApp লিংক (বাংলা অঙ্ক, ড্যাশ, শুরুর ০ বাদ পড়া — সব সামলায়)
 const waUrl = v => { let d = String(v || '').replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/\D/g, '').replace(/^00/, ''); if (/^01\d{9}$/.test(d)) d = '88' + d; else if (/^1\d{9}$/.test(d)) d = '880' + d; return /^\d{11,15}$/.test(d) ? 'https://wa.me/' + d : ''; };
@@ -26,7 +25,7 @@ start({ nav: 'more', back: true, title: 'সদস্য', render: function rend
   $('app').innerHTML = `<div class="bar"><input id="q" type="search" placeholder="🔎 নাম, রুম, প্রতিষ্ঠান" value="${esc(Q)}"><select id="fl"><option value="active">সক্রিয়</option><option value="left">প্রাক্তন</option><option value="all">সকল</option></select></div>
   <p class="sub">${bn(ms.length)} জন</p>
   ${[...ms].sort((a, b) => (a.room || 99) - (b.room || 99) || a.uid.localeCompare(b.uid, 'en', { numeric: true })).map(m => { const wa = waUrl(m.phone); return `<div class="card mc${m.status === 'Left' ? ' left' : ''}">
-    <div class="mc-h"><span class="av">${photoOk(m.photo) ? `<img src="${esc(m.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc(first(m.name))}</span>
+    <div class="mc-h"><span class="av">${photoOk(m.photo) ? `<img src="${esc(m.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc(firstCh(m.name))}</span>
       <div style="flex:1;min-width:0"><b>${esc(m.name)}</b><div><span class="chip">${esc(m.uid)}</span> ${m.status === 'Left' ? '<span class="chip no">প্রাক্তন</span>' : m.room ? `<span class="chip f">রুম ${bn(m.room)}</span>` : ''}</div></div>
       ${ad ? `<button class="btn ghost sm" data-e="${D.members.indexOf(m)}" aria-label="সম্পাদনা">✏️</button>` : ''}</div>
     <div class="mc-i">${m.inst ? `<div>🎓 ${esc(m.inst)}</div>` : ''}${m.address ? `<div>📍 ${esc(m.address)}</div>` : ''}${m.phone ? `<div>📱 ${esc(m.phone)}</div>` : ad ? '<div class="neg">ফোন নম্বর নেই (লগইন করতে পারবেন না)</div>' : ''}</div>
