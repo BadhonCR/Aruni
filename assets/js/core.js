@@ -182,7 +182,7 @@ const memFields = (nameKey) => v => ({ UID: v.UID, [nameKey]: memName(v.UID) });
 function calcExtra(d, M) {
   const rows = (d.extra || []).filter(r => ymOf(r.date) === M).sort((a, b) => a.date.localeCompare(b.date) || (a._r._row || 0) - (b._r._row || 0));
   const byUid = {};
-  const P = u => byUid[u] || (byUid[u] = { uid: u, name: memName(u) || u, ate: 0, guests: 0, units: 0, cost: 0 });
+  const P = u => byUid[u] || (byUid[u] = { uid: u, name: memName(u) || u, ate: 0, guests: 0, units: 0, cost: 0, dep: 0 });
   const entries = rows.map(r => {
     const units = {};
     r.uids.forEach(u => { units[u] = (units[u] || 0) + 1; P(u).ate++; });
@@ -190,10 +190,12 @@ function calcExtra(d, M) {
     const total = Object.values(units).reduce((a, b) => a + b, 0), unit = total ? r.amount / total : 0;
     const who = Object.entries(units).map(([u, n]) => { P(u).units += n; P(u).cost += n * unit; return { uid: u, name: P(u).name, ate: r.uids.includes(u), guests: r.guests[u] || 0, units: n, cost: n * unit }; })
       .sort((a, b) => a.uid.localeCompare(b.uid, 'en', { numeric: true }));
-    return { ...r, units: total, unit, who };
+    const deps = Object.entries(r.deposits || {}).map(([u, a]) => { P(u).dep += a; return { uid: u, name: P(u).name, amount: a }; }).sort((a, b) => a.uid.localeCompare(b.uid, 'en', { numeric: true }));
+    return { ...r, units: total, unit, who, deps, depTotal: deps.reduce((s, x) => s + x.amount, 0) };
   });
   const people = Object.values(byUid).sort((a, b) => a.uid.localeCompare(b.uid, 'en', { numeric: true }));
-  return { entries, people, byUid, total: entries.reduce((s, e) => s + e.amount, 0) };
+  people.forEach(p => p.bal = Math.round(p.dep - p.cost));   // + = বেশি জমা (ফেরত/অগ্রিম), − = বাকি
+  return { entries, people, byUid, total: entries.reduce((s, e) => s + e.amount, 0), totalDep: entries.reduce((s, e) => s + e.depTotal, 0) };
 }
 
 // ---------- হিসাব (ড্যাশবোর্ড, তুলনা ইত্যাদির জন্য) ----------
