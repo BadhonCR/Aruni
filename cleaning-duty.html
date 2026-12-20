@@ -43,17 +43,12 @@
 <script src="assets/js/data.js"></script>
 <script src="assets/js/core.js"></script>
 <script>
-// ---------- সহায়ক (সব তারিখ 'yyyy-MM-dd', বাংলাদেশ সময়; সপ্তাহের দিন UTC ধরে হিসাব, তাই ফোনের টাইমজোন বাধা নয়) ----------
+// ---------- সহায়ক (তারিখ-সহায়ক ও ছবির কোড core.js-এ) ----------
 const F = { f: 'all', m: '' };
 const FILTERS = [['all', 'সব দায়িত্ব'], ['upcoming', 'আসন্ন দায়িত্ব'], ['done', 'সম্পন্ন দায়িত্ব'], ['pending', 'বাকি দায়িত্ব']];
-const dUTC = s => new Date(s + 'T00:00:00Z');
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(dUTC(s)) && dUTC(s).toISOString().slice(0, 10) === s;
 const isFri = s => isDate(s) && dUTC(s).getUTCDay() === 5;
-const addDays = (s, n) => { const d = dUTC(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const nextFriday = () => { const t = todayStr(); return addDays(t, (5 - dUTC(t).getUTCDay() + 7) % 7); };   // আজ শুক্রবার হলে আজই
-const longDate = s => dUTC(s).toLocaleDateString('bn-BD', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const nm = (uid, stored) => memName(uid) || stored || uid || '—';   // সদস্যের বর্তমান নাম; Members থেকে মুছে গেলেও সংরক্ষিত নাম থাকে
-const ini = n => esc(Array.from(n || '?')[0]);
 const creator = r => r.createdBy === 'admin' ? 'Admin' : (memName(r.createdBy) || r.createdBy || '—');
 const statusBn = s => s === 'Completed' ? '✅ Completed' : '⏳ Pending';
 // বর্তমান/আসন্ন আগে (কাছেরটি প্রথমে), পুরোনো পরে (নতুনটি প্রথমে)
@@ -151,7 +146,7 @@ start({ nav: 'more', back: true, title: '🧹 মেস পরিষ্কার
     return `<article class="cd${isDone ? ' done' : ''}${r.date === nf ? ' next' : ''}">
       <div class="cd-top"><div><b>📅 ${esc(longDate(r.date))}</b><small>${up ? (r.date === today ? 'আজই দায়িত্বের দিন' : 'আসন্ন দায়িত্ব') : 'অতীত দায়িত্ব'}</small></div>
         <div class="cd-tags">${r.date === nf ? '<span class="chip f">আগামী শুক্রবার</span>' : ''}<span class="chip${isDone ? '' : ' f'}">${statusBn(r.status)}</span></div></div>
-      <div class="cd-ppl"><div class="cd-pl"><span class="av">${ini(n1)}</span><span><small>প্রথম সদস্য</small>${esc(n1)}</span></div><div class="cd-pl"><span class="av">${ini(n2)}</span><span><small>দ্বিতীয় সদস্য</small>${esc(n2)}</span></div></div>
+      <div class="cd-ppl"><div class="cd-pl"><span class="av">${avHtml(r.uid1, n1)}</span><span><small>প্রথম সদস্য</small>${esc(n1)}</span></div><div class="cd-pl"><span class="av">${avHtml(r.uid2, n2)}</span><span><small>দ্বিতীয় সদস্য</small>${esc(n2)}</span></div></div>
       ${r.note ? `<div class="cd-note">📝 ${esc(r.note)}</div>` : ''}
       <div class="cd-meta">যুক্ত করেছেন: ${esc(creator(r))}${r.createdAt ? ' · ' + esc(r.createdAt.slice(0, 10)) : ''}</div>
       ${admin ? `<div class="cd-a"><button class="btn sm${isDone ? ' ghost' : ''}" data-s="${esc(r.id)}">${isDone ? '↩️ বাকি করুন' : '✅ সম্পন্ন করুন'}</button><button class="btn ghost sm" data-e="${esc(r.id)}" aria-label="সংশোধন">✏️ সংশোধন</button><button class="btn danger sm" data-d="${esc(r.id)}" aria-label="মুছুন">🗑️ মুছুন</button></div>` : ''}
@@ -162,7 +157,7 @@ start({ nav: 'more', back: true, title: '🧹 মেস পরিষ্কার
     ${D.hasCleaning ? '' : '<div class="msg err">⚠️ সার্ভারের Code.gs এখনও আপডেট হয়নি। নতুন Code.gs ডিপ্লয় করুন।</div>'}
     <section class="cd-hero" aria-label="আগামী শুক্রবার">
       <small>আগামী শুক্রবার</small><h2>📅 ${esc(longDate(nf))}</h2>
-      ${nextDuty ? `<div class="cd-pp">${[[nextDuty.uid1, nextDuty.name1], [nextDuty.uid2, nextDuty.name2]].map(([u, n]) => `<div class="cd-p"><span class="av">${ini(nm(u, n))}</span>${esc(nm(u, n))}</div>`).join('')}</div>${nextDuty.status === 'Completed' ? '<small style="margin-top:8px">✅ দায়িত্ব সম্পন্ন হয়েছে</small>' : ''}`
+      ${nextDuty ? `<div class="cd-pp">${[[nextDuty.uid1, nextDuty.name1], [nextDuty.uid2, nextDuty.name2]].map(([u, n]) => `<div class="cd-p"><span class="av">${avHtml(u, nm(u, n))}</span>${esc(nm(u, n))}</div>`).join('')}</div>${nextDuty.status === 'Completed' ? '<small style="margin-top:8px">✅ দায়িত্ব সম্পন্ন হয়েছে</small>' : ''}`
         : '<div class="none">এই শুক্রবারের দায়িত্ব এখনও নির্ধারণ করা হয়নি।</div>'}
     </section>
     <div class="grid g3" style="margin-bottom:12px">
