@@ -86,15 +86,22 @@ function baseSpec(D, type, M) {
           rows: rows.map(r => [fullDate(r.date), wd(r.date), mk(r.morning), mk(r.noon), mk(r.night), r.note || '']) }] };
   }
   if (type === 'extra') {   // বাড়তি রান্না (মিলের বাইরে রাতের রান্না)
-    const x = calcExtra(D, M), ppl = x.people, cnt = x.entries.length;
+    const x = calcExtra(D, M), ppl = x.people, cnt = x.entries.length, hd = x.totalDep > 0;   // hd: এই মাসে কোনো জমা থাকলে জমা/ব্যালেন্স কলাম আসে
     const whoText = e => e.who.map(w => w.name + (w.guests ? ` (+${bn(w.guests)} গেস্ট)` : '') + (w.ate ? '' : ' (শুধু গেস্ট)')).join(', ');
+    const depText = e => e.deps.length ? e.deps.map(d => `${d.name} ${n0(d.amount)}`).join(', ') : '—';
     return { title, period, note: 'মিলের বাইরে রান্নার খরচ, যারা খেয়েছেন তাদের মধ্যে সমান ভাগে। গেস্টের ভাগ যার গেস্ট তার হিসাবে যুক্ত।',
-      stats: [['মোট খরচ', tk(x.total), 'neg'], ['রান্নার সংখ্যা', bn(cnt) + ' বার'], ['অংশগ্রহণকারী', bn(ppl.length) + ' জন']],
+      stats: [['মোট খরচ', tk(x.total), 'neg'], ...(hd ? [['মোট জমা', tk(x.totalDep), 'pos']] : []), ['রান্নার সংখ্যা', bn(cnt) + ' বার'], ['অংশগ্রহণকারী', bn(ppl.length) + ' জন']],
       sections: [
-        { heading: 'সদস্যভিত্তিক হিসাব', cols: [C('সদস্য', 34, 'left'), C('খেয়েছেন (বার)', 17), C('গেস্ট মিল', 15), C('মোট ভাগ', 14), C('খরচ (৳)', 20)],
+        hd ? { heading: 'সদস্যভিত্তিক হিসাব', cols: [C('সদস্য', 26, 'left'), C('খেয়েছেন (বার)', 13), C('গেস্ট মিল', 11), C('মোট ভাগ', 10), C('খরচ (৳)', 14), C('জমা (৳)', 12), C('ব্যালেন্স (৳)', 14)],
+          rows: ppl.map(p => [p.name, bn(p.ate), bn(p.guests), bn(p.units), n0(Math.round(p.cost)), n0(Math.round(p.dep)), balCell(p.bal)]),
+          total: ['মোট', bn(total(ppl, p => p.ate)), bn(total(ppl, p => p.guests)), bn(total(ppl, p => p.units)), n0(Math.round(x.total)), n0(Math.round(x.totalDep)), n0(Math.round(x.totalDep - x.total))] }
+        : { heading: 'সদস্যভিত্তিক হিসাব', cols: [C('সদস্য', 34, 'left'), C('খেয়েছেন (বার)', 17), C('গেস্ট মিল', 15), C('মোট ভাগ', 14), C('খরচ (৳)', 20)],
           rows: ppl.map(p => [p.name, bn(p.ate), bn(p.guests), bn(p.units), n0(Math.round(p.cost))]),
           total: ['মোট', bn(total(ppl, p => p.ate)), bn(total(ppl, p => p.guests)), bn(total(ppl, p => p.units)), n0(Math.round(x.total))] },
-        { heading: 'রান্নার বিবরণ', cols: [C('তারিখ', 13, 'left'), C('কী রান্না', 18, 'left', 1), C('মোট খরচ', 13), C('ভাগ', 8), C('জনপ্রতি', 12), C('কারা খেয়েছেন', 36, 'left', 1)],
+        hd ? { heading: 'রান্নার বিবরণ', cols: [C('তারিখ', 12, 'left'), C('কী রান্না', 15, 'left', 1), C('মোট খরচ', 11), C('ভাগ', 7), C('জনপ্রতি', 10), C('কারা খেয়েছেন', 25, 'left', 1), C('কে কত জমা দিয়েছেন', 20, 'left', 1)],
+          rows: x.entries.map(e => [fullDate(e.date), e.title || '—', n0(e.amount), bn(e.units), money(e.unit), whoText(e), depText(e)]),
+          total: ['মোট', '', n0(x.total), '', '', '', n0(x.totalDep)] }
+        : { heading: 'রান্নার বিবরণ', cols: [C('তারিখ', 13, 'left'), C('কী রান্না', 18, 'left', 1), C('মোট খরচ', 13), C('ভাগ', 8), C('জনপ্রতি', 12), C('কারা খেয়েছেন', 36, 'left', 1)],
           rows: x.entries.map(e => [fullDate(e.date), e.title || '—', n0(e.amount), bn(e.units), money(e.unit), whoText(e)]),
           total: ['মোট', '', n0(x.total), '', '', ''] }] };
   }
