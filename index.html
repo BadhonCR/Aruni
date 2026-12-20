@@ -43,7 +43,7 @@ start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function r
     <div class="kpi f"><span>জ্বালানী ব্যালেন্স</span>${bal(m.fbal, 'অগ্রিম/বেশি জমা', 'বাকি')}</div>
     <div class="kpi f" style="grid-column:1/-1"><span>সিট ভাড়া${m.rentAmt ? ' (' + tk(m.rentAmt) + ')' : ''}</span><b class="${m.rent ? 'pos' : 'neg'}">${m.rent ? '✅ দেওয়া হয়েছে (Paid)' : '❌ এখনও দেওয়া হয়নি (Due)'}</b></div>`
     : '<div class="msg" style="grid-column:1/-1">এই মাসে আপনার ব্যক্তিগত হিসাব নেই।</div>'}
-    ${m || mx ? `<div class="kpi f" style="grid-column:1/-1"><span>🍲 বাড়তি রান্নার খরচ (মিলের বাইরে)</span><b>${tk(Math.round(mx ? mx.cost : 0))}</b><small>${mx ? bn(mx.ate) + ' বার খেয়েছেন' + (mx.guests ? ' · গেস্ট ' + bn(mx.guests) + ' মিল (আপনার হিসাবে যুক্ত)' : '') : 'এই মাসে বাড়তি রান্নায় আপনার কোনো খরচ নেই'} · <a href="extra-cook.html" style="color:var(--brand);font-weight:600">বিস্তারিত →</a></small></div>` : ''}
+    ${m || mx ? `<div class="kpi f" style="grid-column:1/-1"><span>🍲 বাড়তি রান্নার খরচ (মিলের বাইরে)</span><b>${tk(Math.round(mx ? mx.cost : 0))}</b><small>${mx ? bn(mx.ate) + ' বার খেয়েছেন' + (mx.guests ? ' · গেস্ট ' + bn(mx.guests) + ' মিল (আপনার হিসাবে যুক্ত)' : '') : 'এই মাসে বাড়তি রান্নায় আপনার কোনো খরচ নেই'}${mx && mx.dep ? ' · জমা ' + tk(Math.round(mx.dep)) + (mx.bal > 0 ? ' (বেশি জমা ' + tk(mx.bal) + ')' : mx.bal < 0 ? ' (বাকি ' + tk(-mx.bal) + ')' : ' (হিসাব মেলা)') : ''} · <a href="extra-cook.html" style="color:var(--brand);font-weight:600">বিস্তারিত →</a></small></div>` : ''}
   </div>
   <div class="card" style="margin-top:12px"><h2>মেসের সারসংক্ষেপ</h2><div class="sum">
     ${sumBox('🍛 মিল', '', 'মিল জমা', c.totalDeposit, 'বাজার খরচ', c.totalBazaar)}
