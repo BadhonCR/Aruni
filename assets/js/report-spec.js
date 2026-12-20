@@ -1,9 +1,19 @@
 /* রিপোর্টের কাঠামো (spec) তৈরি: reports.html ও ড্যাশবোর্ড দুই জায়গাতেই ব্যবহৃত। হিসাব calcMonth()/calcExtra() থেকে, তাই ড্যাশবোর্ডের সঙ্গে মিলবে */
+// রিপোর্টের ক্রম: ক–ঞ (reports.html-এর ড্রপডাউনেও এই ক্রমেই দেখায়)
 const REPORTS = [
-  ['daily', 'তারিখ অনুযায়ী মাসিক মিল'], ['meal', 'মিল, জমা, খরচ ও ব্যালেন্স'], ['fuel', 'জ্বালানী জমা, খরচ ও ব্যালেন্স'],
-  ['bazaar', 'বাজারের তথ্য'], ['dev', 'উন্নয়ন তহবিল'], ['mm', 'মিল ম্যানেজারের মাসিক রিপোর্ট'], ['fm', 'জ্বালানী ম্যানেজারের মাসিক রিপোর্ট'],
-  ['cook', 'রান্নার সারাংশ'], ['extra', 'বাড়তি রান্নার মাসিক হিসাব']
+  ['daily', 'তারিখ অনুযায়ী মাসিক মিল'],                      // ক
+  ['meal', 'মিল, জমা, খরচ ও ব্যালেন্স'],                      // খ
+  ['bazaar', 'বাজারের তথ্য'],                                  // গ
+  ['cook', 'রান্নার সারাংশ'],                                  // ঘ
+  ['fuel', 'জ্বালানী জমা, খরচ, ব্যালেন্স ও সিট ভাড়া'],        // ঙ
+  ['fexp', 'জ্বালানী খরচের বিবরণ'],                            // চ
+  ['extraM', 'বাড়তি রান্নার সদস্যভিত্তিক হিসাব'],               // ছ
+  ['extraD', 'বাড়তি রান্নার বিবরণ'],                           // জ
+  ['dev', 'উন্নয়ন তহবিল'],                                    // ঝ
+  ['all', 'মাসের সকল রিপোর্ট']                                 // ঞ (ক–ঝ একসাথে, এক ফাইলে)
 ];
+// 'মাসের সকল রিপোর্ট'-এ যে রিপোর্টগুলো পরপর বসে
+const ALL_TYPES = REPORTS.map(r => r[0]).filter(k => k !== 'all');
 
 const n0 = v => (v < 0 ? '−' : '') + bn(Math.abs(v));
 const n1 = v => Number(v || 0).toLocaleString('bn-BD', { maximumFractionDigits: 1 });
@@ -17,11 +27,10 @@ const byDate = (a, b) => (a.date || '').localeCompare(b.date || '');
 function buildSpec(D, type, M) {
   const spec = baseSpec(D, type, M);
   if (type === 'dev') return spec;
-  const fuel = type === 'fuel' || type === 'fm', role = fuel ? 'জ্বালানী ম্যানেজার' : 'মিল ম্যানেজার';
+  const fuel = type === 'fuel' || type === 'fexp', role = fuel ? 'জ্বালানী ম্যানেজার' : 'মিল ম্যানেজার';
   const names = D.managers.filter(r => r.month === M && /fuel/i.test(r.type) === fuel).map(r => memName(r.uid) || r.name).join(', ');
   const line = `${role}: ${names || 'নির্ধারিত নেই'}`;
-  if (type === 'mm' || type === 'fm') spec.note = line;
-  else spec.note = spec.note ? line + '   |   ' + spec.note : line;
+  spec.note = spec.note ? line + '   |   ' + spec.note : line;
   if (type !== 'daily') spec.signs = [names ? `${names} (${role})` : role, 'এডমিন'];
   return spec;
 }
@@ -67,9 +76,12 @@ function baseSpec(D, type, M) {
         total: ['দিনের মোট', ...days.map(d => dayTotal(d) ? n1(dayTotal(d)) : '·'), n1(c.totalMeals)] }] };
   }
   if (type === 'meal') return { title, period, stats: mealStats, sections: [mealTable('সদস্যভিত্তিক হিসাব')], note: 'ব্যালেন্স ধনাত্মক হলে ফেরত পাবেন, ঋণাত্মক (−) হলে দিতে হবে। সব টাকা ৳ এ।' };
-  if (type === 'fuel') return { title, period, stats: fuelStats, sections: [fuelTable('সদস্যভিত্তিক হিসাব')], note: 'ব্যালেন্স ঋণাত্মক (−) হলে বাকি আছে। সিট ভাড়ার জমা এখানে ধরা হয়নি।' };
+  if (type === 'fuel') {   // জ্বালানী জমা, খরচ, ব্যালেন্স ও সিট ভাড়া
+    const act = ppl.filter(p => p.active), rentAll = total(act, p => p.rentAmt), rentPaid = total(act.filter(p => p.rent), p => p.rentAmt);
+    return { title, period, stats: [...fuelStats, ['সিট ভাড়া (মোট)', tk(rentAll)], ['ভাড়া আদায়', tk(rentPaid), 'pos'], ['ভাড়া বাকি', tk(rentAll - rentPaid), rentAll - rentPaid ? 'neg' : '']],
+      sections: [fuelTable('সদস্যভিত্তিক হিসাব ও সিট ভাড়া', true)], note: 'ব্যালেন্স ঋণাত্মক (−) হলে বাকি আছে। সিট ভাড়ার জমা জ্বালানী ব্যালেন্সে ধরা হয়নি, ভাড়ার অবস্থা আলাদা (Paid/Due)।' };
+  }
   if (type === 'bazaar') return { title, period, stats: [['মোট বাজার', tk(c.totalBazaar)], ['বাজারের সংখ্যা', bn(bazaar.length) + 'টি'], ['মিল রেট', rateText]], sections: [bazaarTable()] };
-  if (type === 'mm') return { title, period, note: 'মিল ম্যানেজার: ' + managers('meal'), stats: mealStats, sections: [mealTable('সদস্যভিত্তিক হিসাব'), bazaarTable('বাজারের বিবরণ')], signs: ['মিল ম্যানেজার', 'এডমিন'] };
   if (type === 'cook') {   // রাধুনি দিদির রান্নার সারাংশ (CookRecords)
     const rows = D.cook.filter(r => ymOf(r.date) === M).sort(byDate);
     const SL = [['morning', 'সকাল'], ['noon', 'দুপুর'], ['night', 'রাত']];
@@ -85,31 +97,32 @@ function baseSpec(D, type, M) {
         { heading: 'দিনভিত্তিক তালিকা', cols: [C('তারিখ', 15, 'left'), C('বার', 16, 'left'), C('সকাল', 13, 'center'), C('দুপুর', 13, 'center'), C('রাত', 13, 'center'), C('মন্তব্য', 30, 'left', 1)],
           rows: rows.map(r => [fullDate(r.date), wd(r.date), mk(r.morning), mk(r.noon), mk(r.night), r.note || '']) }] };
   }
-  if (type === 'extra') {   // বাড়তি রান্না (মিলের বাইরে রাতের রান্না)
+  if (type === 'extraM' || type === 'extraD') {   // বাড়তি রান্না (মিলের বাইরে রাতের রান্না)
     const x = calcExtra(D, M), ppl = x.people, cnt = x.entries.length, hd = x.totalDep > 0;   // hd: এই মাসে কোনো জমা থাকলে জমা/ব্যালেন্স কলাম আসে
     const whoText = e => e.who.map(w => w.name + (w.guests ? ` (+${bn(w.guests)} গেস্ট)` : '') + (w.ate ? '' : ' (শুধু গেস্ট)')).join(', ');
     const depText = e => e.deps.length ? e.deps.map(d => `${d.name} ${n0(d.amount)}`).join(', ') : '—';
-    return { title, period, note: 'মিলের বাইরে রান্নার খরচ, যারা খেয়েছেন তাদের মধ্যে সমান ভাগে। গেস্টের ভাগ যার গেস্ট তার হিসাবে যুক্ত।',
-      stats: [['মোট খরচ', tk(x.total), 'neg'], ...(hd ? [['মোট জমা', tk(x.totalDep), 'pos']] : []), ['রান্নার সংখ্যা', bn(cnt) + ' বার'], ['অংশগ্রহণকারী', bn(ppl.length) + ' জন']],
-      sections: [
-        hd ? { heading: 'সদস্যভিত্তিক হিসাব', cols: [C('সদস্য', 26, 'left'), C('খেয়েছেন (বার)', 13), C('গেস্ট মিল', 11), C('মোট ভাগ', 10), C('খরচ (৳)', 14), C('জমা (৳)', 12), C('ব্যালেন্স (৳)', 14)],
+    const note = 'মিলের বাইরে রান্নার খরচ, যারা খেয়েছেন তাদের মধ্যে সমান ভাগে। গেস্টের ভাগ যার গেস্ট তার হিসাবে যুক্ত।';
+    const stats = [['মোট খরচ', tk(x.total), 'neg'], ...(hd ? [['মোট জমা', tk(x.totalDep), 'pos']] : []), ['রান্নার সংখ্যা', bn(cnt) + ' বার'], ['অংশগ্রহণকারী', bn(ppl.length) + ' জন']];
+    if (type === 'extraM') return { title, period, note, stats,
+      sections: [hd ? { heading: 'সদস্যভিত্তিক হিসাব', cols: [C('সদস্য', 26, 'left'), C('খেয়েছেন (বার)', 13), C('গেস্ট মিল', 11), C('মোট ভাগ', 10), C('খরচ (৳)', 14), C('জমা (৳)', 12), C('ব্যালেন্স (৳)', 14)],
           rows: ppl.map(p => [p.name, bn(p.ate), bn(p.guests), bn(p.units), n0(Math.round(p.cost)), n0(Math.round(p.dep)), balCell(p.bal)]),
           total: ['মোট', bn(total(ppl, p => p.ate)), bn(total(ppl, p => p.guests)), bn(total(ppl, p => p.units)), n0(Math.round(x.total)), n0(Math.round(x.totalDep)), n0(Math.round(x.totalDep - x.total))] }
         : { heading: 'সদস্যভিত্তিক হিসাব', cols: [C('সদস্য', 34, 'left'), C('খেয়েছেন (বার)', 17), C('গেস্ট মিল', 15), C('মোট ভাগ', 14), C('খরচ (৳)', 20)],
           rows: ppl.map(p => [p.name, bn(p.ate), bn(p.guests), bn(p.units), n0(Math.round(p.cost))]),
-          total: ['মোট', bn(total(ppl, p => p.ate)), bn(total(ppl, p => p.guests)), bn(total(ppl, p => p.units)), n0(Math.round(x.total))] },
-        hd ? { heading: 'রান্নার বিবরণ', cols: [C('তারিখ', 12, 'left'), C('কী রান্না', 15, 'left', 1), C('মোট খরচ', 11), C('ভাগ', 7), C('জনপ্রতি', 10), C('কারা খেয়েছেন', 25, 'left', 1), C('কে কত জমা দিয়েছেন', 20, 'left', 1)],
+          total: ['মোট', bn(total(ppl, p => p.ate)), bn(total(ppl, p => p.guests)), bn(total(ppl, p => p.units)), n0(Math.round(x.total))] }] };
+    return { title, period, note, stats,
+      sections: [hd ? { heading: 'রান্নার বিবরণ', cols: [C('তারিখ', 12, 'left'), C('কী রান্না', 15, 'left', 1), C('মোট খরচ', 11), C('ভাগ', 7), C('জনপ্রতি', 10), C('কারা খেয়েছেন', 25, 'left', 1), C('কে কত জমা দিয়েছেন', 20, 'left', 1)],
           rows: x.entries.map(e => [fullDate(e.date), e.title || '—', n0(e.amount), bn(e.units), money(e.unit), whoText(e), depText(e)]),
           total: ['মোট', '', n0(x.total), '', '', '', n0(x.totalDep)] }
         : { heading: 'রান্নার বিবরণ', cols: [C('তারিখ', 13, 'left'), C('কী রান্না', 18, 'left', 1), C('মোট খরচ', 13), C('ভাগ', 8), C('জনপ্রতি', 12), C('কারা খেয়েছেন', 36, 'left', 1)],
           rows: x.entries.map(e => [fullDate(e.date), e.title || '—', n0(e.amount), bn(e.units), money(e.unit), whoText(e)]),
           total: ['মোট', '', n0(x.total), '', '', ''] }] };
   }
+  // fexp: জ্বালানী খরচের বিবরণ (ম্যানেজারের নাম ও সই buildSpec যোগ করে)
   const exps = [...c.exps].sort(byDate);
-  return { title, period, note: 'জ্বালানী ম্যানেজার: ' + managers('fuel'), stats: fuelStats,
+  return { title, period, stats: [...fuelStats, ['খরচের সংখ্যা', bn(exps.length) + 'টি']],
     sections: [{ heading: 'খরচের বিবরণ', cols: [C('তারিখ', 14, 'left'), C('খাত', 24, 'left', 1), C('নোট', 34, 'left', 1), C('ভাগ (জন)', 12), C('টাকা', 14)],
-      rows: exps.map(r => [fullDate(r.date), r.title || '—', r.note || '—', bn(r.who.length), n0(r.amount)]), total: ['মোট', '', '', '', n0(c.fuelTotal)] },
-      fuelTable('সদস্যভিত্তিক হিসাব ও সিট ভাড়া', true)], signs: ['জ্বালানী ম্যানেজার', 'এডমিন'] };
+      rows: exps.map(r => [fullDate(r.date), r.title || '—', r.note || '—', bn(r.who.length), n0(r.amount)]), total: ['মোট', '', '', '', n0(c.fuelTotal)] }] };
 }
 function fullDate(s) { return s ? shortDate(s) : '—'; }
 
