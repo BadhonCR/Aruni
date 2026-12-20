@@ -21,6 +21,12 @@
 .ex-g b{min-width:22px;text-align:center}
 .ex-p{background:#fff8e6;border-radius:10px;padding:8px 10px;margin-top:10px;font-size:.9rem;line-height:1.5}
 .ex-p.bad{background:#fdecea;color:var(--neg)}
+.ex-dl{display:flex;flex-direction:column;gap:8px}
+.ex-dr{display:flex;align-items:center;gap:8px}
+.ex-dr select{flex:1;min-width:0}
+.ex-dr input{width:110px;flex:none}
+.ex-dr button{width:38px;height:38px;flex:none;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:1rem;cursor:pointer;color:var(--neg)}
+.ex-w b.pos{color:var(--pos)}.ex-w b.neg{color:var(--neg)}
 .ex-w{display:block;color:var(--mut);font-size:.78rem;margin-top:2px;line-height:1.45}
 </style>
 </head>
@@ -33,11 +39,12 @@
 <script>
 // বাড়তি রান্না: মিলের বাইরে রাতে রান্না হলে খরচ, যারা খেয়েছে তাদের মধ্যে সমান ভাগ হয়।
 // কারও গেস্ট খেলে গেস্টের ভাগও একটি ভাগ ধরা হয় এবং তা যার গেস্ট তার হিসাবে যুক্ত হয়।
+// সেদিন যে সদস্যরা টাকা জমা দিয়েছেন (খেয়ে থাকুন বা না থাকুন), তাও সংরক্ষণ হয় — Deposits কলামে 'uid:টাকা'। ব্যালেন্স = জমা − খরচ।
 // দেখতে পারবেন সবাই; যোগ, সংশোধন ও মোছার অধিকার শুধু Meal ম্যানেজারের (ও Admin-এর)।
 const byUidNum = (a, b) => a.uid.localeCompare(b.uid, 'en', { numeric: true });
 
 function entryForm(e) {
-  const keep = new Set(e ? [...e.uids, ...Object.keys(e.guests)] : []);
+  const keep = new Set(e ? [...e.uids, ...Object.keys(e.guests), ...Object.keys(e.deposits || {})] : []);
   const list = DATA.members.filter(m => m.uid && (m.status !== 'Left' || keep.has(m.uid))).map(m => ({ uid: m.uid, name: m.name })).sort(byUidNum);
   keep.forEach(u => { if (!list.some(m => m.uid === u)) list.push({ uid: u, name: u + ' (সদস্য তালিকায় নেই)' }); });
   const el = document.createElement('div'); el.className = 'sheet';
@@ -49,6 +56,8 @@ function entryForm(e) {
     <div class="ex-l">${list.map(m => `<div class="ex-r" data-u="${esc(m.uid)}" data-g="${e && e.guests[m.uid] || 0}">
       <label class="ex-n"><input type="checkbox"${e && e.uids.includes(m.uid) ? ' checked' : ''} aria-label="${esc(m.name)} খেয়েছে"><span>${esc(m.name)} <small>${esc(m.uid)}</small></span></label>
       <div class="ex-g"><small>গেস্ট</small><button type="button" data-m aria-label="গেস্ট কমান">−</button><b>${e && e.guests[m.uid] || 0}</b><button type="button" data-p aria-label="গেস্ট বাড়ান">+</button></div></div>`).join('')}</div>
+    <div class="ex-h"><b>যারা টাকা জমা দিয়েছে (ঐচ্ছিক)</b><button type="button" class="btn ghost sm" id="ex_da">＋ জমা যোগ</button></div>
+    <div class="ex-dl" id="ex_dl"></div>
     <div class="ex-p" id="ex_pv" aria-live="polite"></div>
     <label for="ex_n">মন্তব্য (ঐচ্ছিক)</label><input id="ex_n" type="text" maxlength="300" value="${esc(e ? e.note : '')}">
     <div class="row2"><button type="button" class="btn ghost" id="ex_c">বাতিল</button><button class="btn" id="ex_s">${e ? 'সংরক্ষণ' : 'যোগ করুন'}</button></div></form>`;
@@ -59,13 +68,21 @@ function entryForm(e) {
   const read = () => {
     const eat = rows.filter(r => r.querySelector('input').checked).map(r => r.dataset.u);
     const gs = rows.map(r => [r.dataset.u, Number(r.dataset.g)]).filter(([, n]) => n > 0);
-    return { eat, gs, units: eat.length + gs.reduce((s, [, n]) => s + n, 0), amt: Number($('ex_a').value) || 0 };
+    const dp = [...el.querySelectorAll('.ex-dr')].map(r => [r.querySelector('select').value, Number(r.querySelector('input').value) || 0]);
+    return { eat, gs, dp, units: eat.length + gs.reduce((s, [, n]) => s + n, 0), amt: Number($('ex_a').value) || 0 };
+  };
+  const mkDep = (u, a) => {
+    const r = document.createElement('div'); r.className = 'ex-dr';
+    r.innerHTML = `<select aria-label="জমাদাতা সদস্য"><option value="">সদস্য বাছুন</option>${list.map(m => `<option value="${esc(m.uid)}"${m.uid === u ? ' selected' : ''}>${esc(m.name)} (${esc(m.uid)})</option>`).join('')}</select><input type="number" inputmode="decimal" step="any" min="0" placeholder="টাকা" aria-label="জমার পরিমাণ" value="${a ? esc(a) : ''}"><button type="button" aria-label="এই জমা বাদ দিন">✕</button>`;
+    r.querySelector('button').onclick = () => { r.remove(); preview(); };
+    r.querySelector('select').onchange = r.querySelector('input').oninput = preview;
+    $('ex_dl').append(r);
   };
   const preview = () => {
-    const { eat, gs, units, amt } = read(), gt = gs.reduce((s, [, n]) => s + n, 0), pv = $('ex_pv');
+    const { eat, gs, dp, units, amt } = read(), gt = gs.reduce((s, [, n]) => s + n, 0), pv = $('ex_pv'), dt = dp.reduce((s, [, a]) => s + a, 0);
     pv.classList.toggle('bad', !units);
     pv.innerHTML = !units ? 'কমপক্ষে একজন সদস্য বা একটি গেস্ট বাছুন।'
-      : `মোট <b>${bn(units)}</b> ভাগ (সদস্য ${bn(eat.length)}${gt ? ' + গেস্ট ' + bn(gt) : ''})` + (amt > 0 ? ` · জনপ্রতি <b>${tk(amt / units, 2)}</b>` : '');
+      : `মোট <b>${bn(units)}</b> ভাগ (সদস্য ${bn(eat.length)}${gt ? ' + গেস্ট ' + bn(gt) : ''})` + (amt > 0 ? ` · জনপ্রতি <b>${tk(amt / units, 2)}</b>` : '') + (dt > 0 ? ` · মোট জমা <b>${tk(dt)}</b>` : '');
   };
   rows.forEach(r => {
     const b = r.querySelector('b'), set = n => { n = Math.max(0, Math.min(20, n)); r.dataset.g = n; b.textContent = n; preview(); };
@@ -74,16 +91,26 @@ function entryForm(e) {
     r.querySelector('input').onchange = preview;
   });
   $('ex_all').onclick = () => { const all = rows.every(r => r.querySelector('input').checked); rows.forEach(r => r.querySelector('input').checked = !all); preview(); };
-  $('ex_a').oninput = preview; preview();
+  $('ex_a').oninput = preview;
+  Object.entries(e && e.deposits || {}).forEach(([u, a]) => mkDep(u, a));
+  $('ex_da').onclick = () => { mkDep('', 0); const s = el.querySelectorAll('.ex-dr select'); s[s.length - 1].focus(); };
+  preview();
 
   el.querySelector('form').onsubmit = async ev => {
     ev.preventDefault();
-    const d = $('ex_d').value, { eat, gs, units, amt } = read();
+    const d = $('ex_d').value, { eat, gs, dp, units, amt } = read();
     if (!d) return toast('⚠️ তারিখ দিন');
     if (!(amt > 0)) return toast('⚠️ মোট খরচের পরিমাণ দিন');
     if (!units) return toast('⚠️ কমপক্ষে একজন সদস্য বা গেস্ট বাছুন');
+    const dep = {};
+    for (const [u, a] of dp) {
+      if (!u && !a) continue;   // ফাঁকা সারি বাদ
+      if (!u) return toast('⚠️ জমার সারিতে সদস্য বাছুন');
+      if (!(a > 0)) return toast('⚠️ জমার সারিতে টাকার পরিমাণ দিন');
+      dep[u] = (dep[u] || 0) + a;   // একই সদস্য দুইবার থাকলে যোগ হবে
+    }
     const b = $('ex_s'); b.disabled = true; b.textContent = 'সংরক্ষণ হচ্ছে…';
-    const fields = { Date: d, Title: $('ex_t').value.trim(), Amount: amt, Members: eat.join(','), Guests: gs.map(([u, n]) => u + ':' + n).join(','), Note: $('ex_n').value.trim() };
+    const fields = { Date: d, Title: $('ex_t').value.trim(), Amount: amt, Members: eat.join(','), Guests: gs.map(([u, n]) => u + ':' + n).join(','), Deposits: Object.entries(dep).map(([u, a]) => u + ':' + a).join(','), Note: $('ex_n').value.trim() };
     let p;
     if (e) { const { _row, ...vals } = e._r; p = { sheet: 'ExtraCooking', op: 'update', match: { row: _row, vals }, fields }; }
     else p = { sheet: 'ExtraCooking', op: 'add', fields };
@@ -94,16 +121,17 @@ function entryForm(e) {
 start({ nav: 'fuel', title: 'বাড়তি রান্না', sub: 'মিলের বাইরে রাতের রান্না — খরচ যারা খেয়েছে তাদের মধ্যে সমান ভাগ', render: function render(D) {
   const ed = can('meal'), x = calcExtra(D, MONTH), list = [...x.entries].reverse();
   const me_ = me().uid, sumP = k => x.people.reduce((s, p) => s + p[k], 0);
+  const balLine = p => !x.totalDep ? '' : `<span class="ex-w">জমা ${tk(Math.round(p.dep))} · ${p.bal > 0 ? `<b class="pos">বেশি জমা ${tk(p.bal)}</b>` : p.bal < 0 ? `<b class="neg">বাকি ${tk(-p.bal)}</b>` : '<b>হিসাব মেলা</b>'}</span>`;
   $('app').innerHTML = `${D.hasExtra ? '' : '<div class="msg err">⚠️ সার্ভারের Code.js এখনও আপডেট হয়নি। নতুন Code.js ডিপ্লয় করুন।</div>'}
   <div class="bar">${monthSelect()}</div>
-  <div class="card"><b>মোট খরচ: ${tk(x.total)}</b> <span class="mut">(${bn(x.entries.length)} বার রান্না)</span></div>
+  <div class="card"><b>মোট খরচ: ${tk(x.total)}</b> <span class="mut">(${bn(x.entries.length)} বার রান্না)</span>${x.totalDep ? `<br><b class="pos">মোট জমা: ${tk(x.totalDep)}</b> <span class="mut">(জমা − খরচ = ${tk(Math.round(x.totalDep - x.total))})</span>` : ''}</div>
   ${ed ? '' : '<div class="msg warn">👁️ আপনি শুধু দেখতে পারবেন। যোগ বা সংশোধনের অধিকার Meal ম্যানেজারের।</div>'}
   <div class="card"><h2>সদস্য অনুযায়ী হিসাব</h2><p class="mut" style="font-size:.82rem;margin-bottom:4px">${esc(monthLabel(MONTH))} · গেস্টের খরচ যার গেস্ট তার নামে যুক্ত</p>
-    <ul class="list">${x.people.map(p => `<li class="item"${p.uid === me_ ? ' style="background:#fff8e6;border-radius:10px;padding-left:8px;padding-right:8px"' : ''}><div class="m"><b>${esc(p.name)} <span class="chip">${esc(p.uid)}</span></b><small>${bn(p.ate)} বার খেয়েছেন${p.guests ? ' · গেস্ট ' + bn(p.guests) + ' মিল' : ''}</small></div><span class="amt">${tk(Math.round(p.cost))}</span></li>`).join('') || '<li class="item mut">এই মাসে কোনো তথ্য নেই</li>'}
-    ${x.people.length ? `<li class="item" style="font-weight:700"><div class="m"><b>মোট</b><small>${bn(sumP('ate'))} বার খাওয়া · গেস্ট ${bn(sumP('guests'))} মিল</small></div><span class="amt">${tk(x.total)}</span></li>` : ''}</ul></div>
+    <ul class="list">${x.people.map(p => `<li class="item"${p.uid === me_ ? ' style="background:#fff8e6;border-radius:10px;padding-left:8px;padding-right:8px"' : ''}><div class="m"><b>${esc(p.name)} <span class="chip">${esc(p.uid)}</span></b><small>${bn(p.ate)} বার খেয়েছেন${p.guests ? ' · গেস্ট ' + bn(p.guests) + ' মিল' : ''}</small>${balLine(p)}</div><span class="amt">${tk(Math.round(p.cost))}</span></li>`).join('') || '<li class="item mut">এই মাসে কোনো তথ্য নেই</li>'}
+    ${x.people.length ? `<li class="item" style="font-weight:700"><div class="m"><b>মোট</b><small>${bn(sumP('ate'))} বার খাওয়া · গেস্ট ${bn(sumP('guests'))} মিল${x.totalDep ? ' · মোট জমা ' + tk(x.totalDep) : ''}</small></div><span class="amt">${tk(x.total)}</span></li>` : ''}</ul></div>
   <div class="card" style="margin-bottom:70px"><h2>রান্নার তালিকা</h2><ul class="list">${list.map((e, i) => `<li class="item"><div class="m"><b>${esc(shortDate(e.date))} · ${esc(e.title || 'বাড়তি রান্না')}</b>
       <small>জনপ্রতি ${tk(e.unit, 2)} · মোট ${bn(e.units)} ভাগ</small>
-      <span class="ex-w">খেয়েছেন: ${e.who.map(w => esc(w.name) + (w.guests ? ' (+' + bn(w.guests) + ' গেস্ট)' : '') + (w.ate ? '' : ' (শুধু গেস্ট)')).join(', ')}</span>${e.note ? `<span class="ex-w">📝 ${esc(e.note)}</span>` : ''}</div>
+      <span class="ex-w">খেয়েছেন: ${e.who.map(w => esc(w.name) + (w.guests ? ' (+' + bn(w.guests) + ' গেস্ট)' : '') + (w.ate ? '' : ' (শুধু গেস্ট)')).join(', ')}</span>${e.deps.length ? `<span class="ex-w">💰 জমা: ${e.deps.map(d => esc(d.name) + ' ' + tk(d.amount)).join(', ')} (মোট ${tk(e.depTotal)})</span>` : ''}${e.note ? `<span class="ex-w">📝 ${esc(e.note)}</span>` : ''}</div>
       <span class="amt">${tk(e.amount)}</span>${ed ? `<span class="act"><button class="btn ghost sm" data-e="${i}" aria-label="সংশোধন">✏️</button><button class="btn danger sm" data-d="${i}" aria-label="মুছুন">🗑️</button></span>` : ''}</li>`).join('') || '<li class="item mut">এই মাসে কোনো বাড়তি রান্নার হিসাব নেই</li>'}</ul></div>
   ${ed ? '<button class="btn fab" id="add">＋ যোগ করুন</button>' : ''}`;
   bindMonth(() => render(D));
