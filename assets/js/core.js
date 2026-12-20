@@ -40,7 +40,7 @@ const IC = {
 const NAV = [['dash', 'index.html', 'ড্যাশবোর্ড', 'home'], ['meal', 'meals.html', 'মিল', 'meal'], ['fuel', 'fuel-deposit.html', 'জ্বালানী', 'fuel'], ['more', 'more.html', 'আরও', 'more'], ['about', 'about.html', 'পরিচিতি', 'about']];
 const TABS = {
   meal: [['meals.html', 'মিল'], ['bazaar.html', 'বাজার'], ['meal-deposit.html', 'জমা'], ['cook.html', 'রাধুনি']],
-  fuel: [['fuel-deposit.html', 'জমা'], ['fuel-expense.html', 'খরচ'], ['rent.html', 'সিট ভাড়া']]
+  fuel: [['fuel-deposit.html', 'জমা'], ['fuel-expense.html', 'খরচ'], ['rent.html', 'সিট ভাড়া'], ['extra-cook.html', 'বাড়তি রান্না']]
 };
 let DATA = null, MONTH = '';
 // ---------- রিফ্রেস প্রগ্রেস (উপরের বারের রঙ) ----------
@@ -132,6 +132,19 @@ function formSheet({ title, fields, vals = {}, onSave, saveLabel = 'সংরক
   };
 }
 const memName = uid => (DATA.members.find(m => m.uid === uid) || {}).name || '';
+// ---------- সদস্যের ছবি / নামের প্রথম বর্ণ (.av বৃত্তের ভিতরে বসে) ----------
+// ছবি না থাকলে বা লোড না হলে নামের প্রথম বর্ণই দেখা যায়; ছবি লোড হলে বর্ণের উপর বসে যায়
+const firstCh = n => { try { return [...new Intl.Segmenter('bn', { granularity: 'grapheme' }).segment(String(n || '?'))][0].segment; } catch (e) { return Array.from(n || '?')[0] || '?'; } };
+const photoOk = u => /^https:\/\/(drive|lh3)\.google(usercontent)?\.com\//.test(u || '');
+function avHtml(uid, name) {
+  const m = DATA.members.find(x => x.uid === uid), url = m && m.photo, n = name || (m && m.name) || uid || '?';
+  return esc(firstCh(n)) + (photoOk(url) ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
+}
+// ---------- তারিখ সহায়ক (সব তারিখ 'yyyy-MM-dd', বাংলাদেশ সময়; সপ্তাহের দিন UTC ধরে হিসাব, তাই ফোনের টাইমজোন বাধা নয়) ----------
+const dUTC = s => new Date(s + 'T00:00:00Z');
+const addDays = (s, n) => { const d = dUTC(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const nextFriday = () => { const t = todayStr(); return addDays(t, (5 - dUTC(t).getUTCDay() + 7) % 7); };   // আজ শুক্রবার হলে আজই
+const longDate = s => dUTC(s).toLocaleDateString('bn-BD', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 async function send(p, okMsg = 'সংরক্ষণ হয়েছে ✓') {
   const r = await api(p);
   if (r.status === 'success') { toast(okMsg); await refresh(); return true; }
@@ -163,6 +176,25 @@ function crud(cfg) {
   draw();
 }
 const memFields = (nameKey) => v => ({ UID: v.UID, [nameKey]: memName(v.UID) });
+
+// ---------- বাড়তি রান্নার হিসাব (মিলের বাইরে রাতের রান্না) ----------
+// প্রতিটি খরচ = (যারা খেয়েছে + গেস্টের সংখ্যা) ভাগে সমান ভাগ; গেস্টের ভাগ যে সদস্যের গেস্ট, তার খরচে যুক্ত হয়।
+function calcExtra(d, M) {
+  const rows = (d.extra || []).filter(r => ymOf(r.date) === M).sort((a, b) => a.date.localeCompare(b.date) || (a._r._row || 0) - (b._r._row || 0));
+  const byUid = {};
+  const P = u => byUid[u] || (byUid[u] = { uid: u, name: memName(u) || u, ate: 0, guests: 0, units: 0, cost: 0 });
+  const entries = rows.map(r => {
+    const units = {};
+    r.uids.forEach(u => { units[u] = (units[u] || 0) + 1; P(u).ate++; });
+    Object.entries(r.guests).forEach(([u, n]) => { units[u] = (units[u] || 0) + n; P(u).guests += n; });
+    const total = Object.values(units).reduce((a, b) => a + b, 0), unit = total ? r.amount / total : 0;
+    const who = Object.entries(units).map(([u, n]) => { P(u).units += n; P(u).cost += n * unit; return { uid: u, name: P(u).name, ate: r.uids.includes(u), guests: r.guests[u] || 0, units: n, cost: n * unit }; })
+      .sort((a, b) => a.uid.localeCompare(b.uid, 'en', { numeric: true }));
+    return { ...r, units: total, unit, who };
+  });
+  const people = Object.values(byUid).sort((a, b) => a.uid.localeCompare(b.uid, 'en', { numeric: true }));
+  return { entries, people, byUid, total: entries.reduce((s, e) => s + e.amount, 0) };
+}
 
 // ---------- হিসাব (ড্যাশবোর্ড, তুলনা ইত্যাদির জন্য) ----------
 function calcMonth(d, M) {
