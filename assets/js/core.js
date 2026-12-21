@@ -64,6 +64,7 @@ async function start(o) {
     </div>
     <div class="um" id="um" hidden>
       <div class="um-h"><b>${esc(me().name || '')}</b><small>${esc([me().role, me().uid].filter(Boolean).join(', '))}</small></div>
+      <a href="profile.html?uid=${encodeURIComponent(me().uid)}">আমার প্রোফাইল</a>
       <a href="settings.html">সেটিং ও পাসওয়ার্ড</a>
       <button type="button" id="lo">লগআউট</button>
     </div>
@@ -138,7 +139,7 @@ const firstCh = n => { try { return [...new Intl.Segmenter('bn', { granularity: 
 const photoOk = u => /^https:\/\/(drive|lh3)\.google(usercontent)?\.com\//.test(u || '');
 function avHtml(uid, name) {
   const m = DATA.members.find(x => x.uid === uid), url = m && m.photo, n = name || (m && m.name) || uid || '?';
-  return esc(firstCh(n)) + (photoOk(url) ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
+  return esc(firstCh(n)) + (m ? `<span data-pf="${esc(uid)}" style="position:absolute;inset:0;z-index:1;cursor:pointer"></span>` : '') + (photoOk(url) ? `<img src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
 }
 // ---------- তারিখ সহায়ক (সব তারিখ 'yyyy-MM-dd', বাংলাদেশ সময়; সপ্তাহের দিন UTC ধরে হিসাব, তাই ফোনের টাইমজোন বাধা নয়) ----------
 const dUTC = s => new Date(s + 'T00:00:00Z');
@@ -219,3 +220,12 @@ function calcMonth(d, M) {
   });
   return { rate, totalBazaar, totalMeals, totalDeposit, cash: totalDeposit - totalBazaar, fuelTotal: sum(exps, r => r.amount), fuelCollected: sum(Object.values(fdep).map(v => ({ v })), x => x.v), exps, people, nActive: all.filter(m => activeIn(m, M)).length };
 }
+
+// ---------- নাম বা ছবিতে ট্যাপ করলে সদস্যের প্রোফাইল ----------
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (!DATA || file() === 'profile.html' || t.closest('a,button,input,select,textarea,label,.um,.nav')) return;
+  let uid = t.dataset.pf;
+  if (!uid) { const hit = DATA.members.filter(m => m.name === t.textContent.trim()); if (hit.length === 1) uid = hit[0].uid; }
+  if (uid) location.href = 'profile.html?uid=' + encodeURIComponent(uid);
+});
