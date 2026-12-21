@@ -50,7 +50,8 @@ function normalizeData(raw) {
     admin: /^admin$/i.test(NFC(fld(r, 'Role'))),
     pMeal: /^yes$/i.test(NFC(fld(r, 'PermMeal'))),
     pFuel: /^yes$/i.test(NFC(fld(r, 'PermFuel'))),
-    pDev: /^yes$/i.test(NFC(fld(r, 'PermDev')))
+    pDev: /^yes$/i.test(NFC(fld(r, 'PermDev'))),
+    pRent: /^yes$/i.test(NFC(fld(r, 'PermRent'))), pExtra: /^yes$/i.test(NFC(fld(r, 'PermExtra')))
   }));
 
   // UID ফাঁকা থাকলে নাম মিলিয়ে UID বসানো (Bazaar ও Meals শিটে UID খালি থাকলেও হিসাব মিলবে)
