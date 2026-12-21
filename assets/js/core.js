@@ -85,6 +85,8 @@ async function start(o) {
   window.refresh = async () => { prog.start(); try { const raw = await fetchRaw(); prog.set(95); try { localStorage.setItem(CACHE, JSON.stringify(raw)); } catch (e) { } paint(raw); prog.done(); } catch (e) { prog.done(false); if (!DATA) { $('msg').hidden = false; $('msg').className = 'msg err'; $('msg').innerHTML = 'ডেটা আনা যায়নি। <button class="btn sm" onclick="refresh()">আবার চেষ্টা</button>'; } else toast('অফলাইন — আগের তথ্য দেখানো হচ্ছে'); } };
   try { const c = localStorage.getItem(CACHE); if (c) paint(JSON.parse(c)); } catch (e) { }
   refresh();
+  // পাতা খোলা থাকলে ৪ মিনিট পরপর "অনলাইনে আছি" জানানো
+  setInterval(() => { if (!document.hidden) api({ op: 'ping' }); }, 4 * 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && DATA) refresh(); });
 }
 // হেডারের বৃত্তে নিজের ছবি; ছবি না থাকলে বা লোড না হলে নামের প্রথম বর্ণ
