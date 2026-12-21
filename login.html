@@ -3,9 +3,13 @@
 <body style="padding:0"><div class="login"><form class="card" id="f">
 <div style="text-align:center;margin-bottom:10px"><span class="logo" style="margin:0 auto 8px;width:56px;height:56px;font-size:1.8rem">অ</span><h1 class="pt" style="font-size:1.3rem">অরুণি ছাত্রাবাস</h1><p class="sub" style="margin:0">লগইন করুন</p></div>
 <label for="u">User ID</label><input id="u" placeholder="যেমন: uid100" autocapitalize="none" autocomplete="username" required>
-<label for="p">পাসওয়ার্ড</label><div class="pw"><input id="p" type="password" placeholder="প্রথমবার: আপনার ফোন নম্বর" autocomplete="current-password" required><button type="button" id="eye" aria-label="পাসওয়ার্ড দেখান" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" id="eyeIc"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<label for="p">পাসওয়ার্ড</label><div class="pw"><input id="p" type="password" placeholder="আপনার পাসওয়ার্ড" autocomplete="current-password" required><button type="button" id="eye" aria-label="পাসওয়ার্ড দেখান" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" id="eyeIc"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 <div id="e" class="neg" style="font-size:.88rem;margin-top:8px" role="alert"></div>
-<button class="btn" id="b" style="width:100%;margin-top:12px">লগইন</button></form></div>
+<button class="btn" id="b" style="width:100%;margin-top:12px">লগইন</button>
+<div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line);text-align:center">
+<p class="sub" style="margin-bottom:8px">পাসওয়ার্ড ভুলে গেছেন? উদ্ধার করতে <b>০১৩১৫১২৪৯৩৩</b> নম্বরে কল বা WhatsApp করুন।</p>
+<div class="mc-a" style="margin:0;padding:0;border:0"><a class="btn sm ghost" href="tel:01315124933">📞 কল</a><a class="btn sm wa" href="https://wa.me/8801315124933" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>
+</div></form></div>
 <script src="assets/js/config.js"></script>
 <script>
 if (localStorage.getItem('aruni_sess_v4')) location.replace('index.html');
