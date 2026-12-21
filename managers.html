@@ -6,6 +6,14 @@
 <meta name="theme-color" content="#0e2f2b">
 <title>ম্যানেজার তালিকা | অরুণি ছাত্রাবাস</title>
 <link rel="stylesheet" href="assets/css/app.css">
+<style>
+.now{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.now>div{background:var(--ink);color:#fff;border-radius:var(--r);padding:12px;min-width:0}
+.now b{display:block;color:var(--dawn);font-size:1.1rem;line-height:1.35}.now small{opacity:.8;display:block}
+.room{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.room.cur{border:2px solid var(--brand);border-radius:12px;padding:10px}
+.sec{font-size:1.05rem;margin:18px 0 8px}
+</style>
 </head>
 <body>
 <script src="assets/js/config.js"></script>
@@ -14,15 +22,105 @@
 <script src="assets/js/data.js"></script>
 <script src="assets/js/core.js"></script>
 <script>
-start({ nav: 'more', back: true, title: 'ম্যানেজার তালিকা', sub: 'কোন মাসে কে মিল ও জ্বালানী ম্যানেজার ছিলেন', render: function render(D) {
-  const ad = can('admin'), by = {};
-  D.managers.forEach(r => (by[r.month] = by[r.month] || []).push(r));
-  const ms = Object.keys(by).sort().reverse();
-  $('app').innerHTML = (ms.map(m => `<div class="card"><h2>${monthLabel(m)}${m === thisMonth() ? ' <span class="chip">চলতি</span>' : ''}</h2><ul class="list">${by[m].map(r => `<li class="item"><div class="m"><b>${esc(r.name || r.uid)}</b></div><span class="chip${/fuel/i.test(r.type) ? ' f' : ''}">${/fuel/i.test(r.type) ? 'জ্বালানী' : 'মিল'} ম্যানেজার</span>${ad ? `<button class="btn danger sm" data-d="${D.managers.indexOf(r)}">🗑️</button>` : ''}</li>`).join('')}</ul></div>`).join('') || '<div class="msg">এখনও কোনো ম্যানেজার যোগ করা হয়নি।</div>')
-    + (ad ? '<button class="btn fab" id="add">＋ ম্যানেজার যোগ</button>' : '');
+const ROOMS = [6, 5, 4, 3, 2, 1, 7];   // জ্বালানী ম্যানেজারির রুমের ক্রম
+const addM = (ym, n) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
+const isFuel = r => /fuel|জ্বালানী/i.test(r.type);
+const present = (m, M) => m.uid && m.status !== 'Left' && activeIn(m, M);
+const roomOf = (D, r) => (D.members.find(m => m.uid === r.uid) || {}).room;
+
+// রুমভিত্তিক সূচি: শেষ রেকর্ড থেকে চলতি রুম ও শুরুর মাস বের করা হয়
+function fuelPlan(D, now) {
+  const rec = D.managers.filter(r => isFuel(r) && ROOMS.includes(roomOf(D, r))).sort((a, b) => a.month.localeCompare(b.month));
+  const last = rec.filter(r => r.month <= now).pop() || rec[0];
+  let i = 0, start = now;
+  if (last) {
+    const room = roomOf(D, last); i = ROOMS.indexOf(room); start = last.month;
+    while (rec.some(r => r.month === addM(start, -1) && roomOf(D, r) === room)) start = addM(start, -1);
+  }
+  const plan = [];
+  for (let step = 0; plan.length < ROOMS.length && step < 100; step++, i = (i + 1) % ROOMS.length) {
+    const people = D.members.filter(m => m.room === ROOMS[i] && present(m, start > now ? start : now));
+    if (!people.length) continue;
+    const months = people.map((_, k) => addM(start, k));
+    start = addM(start, people.length);
+    if (months[months.length - 1] >= now) plan.push({ room: ROOMS[i], people, months });
+  }
+  return { plan, guessed: !last };
+}
+
+// মিল ম্যানেজার: ২ মাস পূর্ণ হওয়া নতুন সদস্য আগে, তারপর যিনি সবচেয়ে আগে ম্যানেজারি করেছেন
+function mealPlan(D, now, count = 6) {
+  const rec = D.managers.filter(r => !isFuel(r));
+  const first = rec.map(r => r.month).sort()[0] || addM(now, -4);
+  const last = {};
+  rec.filter(r => r.month <= now).forEach(r => { if (!last[r.uid] || r.month > last[r.uid]) last[r.uid] = r.month; });
+  const out = [];
+  for (let k = 1; k <= count; k++) {
+    const M = addM(now, k), set = rec.filter(r => r.month === M);
+    if (set.length) { set.forEach(r => last[r.uid] = M); out.push({ M, set }); continue; }
+    const later = new Set(rec.filter(r => r.month > M).map(r => r.uid));
+    const isNew = m => !last[m.uid] && m.join && ymOf(m.join) >= first;
+    const rank = m => isNew(m) ? '0' + m.join : '1' + (last[m.uid] || '0000-00') + (m.join || '');
+    const pick = D.members.filter(m => present(m, M) && !later.has(m.uid) && (!m.join || addM(ymOf(m.join), 2) <= M))
+      .sort((a, b) => rank(a).localeCompare(rank(b)) || a.uid.localeCompare(b.uid, 'en', { numeric: true }))[0];
+    if (!pick) { out.push({ M, set: [] }); continue; }
+    const why = isNew(pick) ? 'নতুন সদস্য' : last[pick.uid] ? 'শেষ ম্যানেজারি: ' + monthLabel(last[pick.uid]) : 'আগের রেকর্ড নেই';
+    last[pick.uid] = M; out.push({ M, set: [], pick, why });
+  }
+  return out;
+}
+
+start({ nav: 'more', back: true, title: 'ম্যানেজার তালিকা', sub: 'মিল ও জ্বালানী ম্যানেজার: বর্তমান, আসন্ন ও অতীত', render: function (D) {
+  const ad = can('admin'), now = thisMonth();
+  const at = (M, fuel) => D.managers.filter(r => r.month === M && isFuel(r) === fuel);
+  const nm = r => esc(r.name || r.uid);
+  const acts = r => ad ? ` <button class="btn ghost sm" data-e="${D.managers.indexOf(r)}" aria-label="সংশোধন">✏️</button> <button class="btn danger sm" data-d="${D.managers.indexOf(r)}" aria-label="মুছুন">🗑️</button>` : '';
+  const addBtn = (M, t, uid = '') => ad ? `<button class="btn sm" data-a="${M}|${t}|${esc(uid)}">＋ ঠিক করুন</button>` : '';
+  const row = (title, sub, end) => `<li class="item"><div class="m"><b>${title}</b><small>${sub}</small></div><span class="act">${end}</span></li>`;
+  const { plan, guessed } = fuelPlan(D, now);
+  const curRoom = plan[0] && plan[0].months.includes(now) ? plan[0].room : null;
+
+  const nowBox = (label, fuel) => `<div><small>${label}</small><b>${at(now, fuel).map(nm).join(', ') || 'ঠিক হয়নি'}</b><small>${monthLabel(now)}${fuel && curRoom ? `, রুম ${bn(curRoom)}` : ''}</small></div>`;
+
+  const meal = mealPlan(D, now).map(x => x.set.length
+    ? x.set.map(r => row(nm(r), monthLabel(x.M) + ', নির্ধারিত', acts(r))).join('')
+    : row(x.pick ? esc(x.pick.name) : 'কোনো প্রার্থী নেই', monthLabel(x.M) + (x.pick ? ', সম্ভাব্য (' + x.why + ')' : ''), addBtn(x.M, 'Meal', x.pick && x.pick.uid))).join('');
+
+  const fuel = plan.map(b => `<div class="room${b.room === curRoom ? ' cur' : ''}"><b>রুম ${bn(b.room)}</b> <span class="chip f">${bn(b.months.length)} মাস</span><small style="display:block;color:var(--mut)">সদস্য: ${b.people.map(m => esc(m.name)).join(', ')}</small><ul class="list">${b.months.map(M => at(M, true).length
+      ? at(M, true).map(r => row(nm(r), monthLabel(M), acts(r))).join('')
+      : row('ঠিক হয়নি', monthLabel(M), addBtn(M, 'Fuel'))).join('')}</ul></div>`).join('');
+
+  const past = [...new Set(D.managers.filter(r => r.month < now).map(r => r.month))].sort().reverse()
+    .map(M => `<div class="card"><h2>${monthLabel(M)}</h2><ul class="list">${[false, true].flatMap(f => at(M, f).map(r => row(nm(r), (f ? 'জ্বালানী' : 'মিল') + ' ম্যানেজার', acts(r)))).join('')}</ul></div>`).join('');
+
+  const extraNow = ad ? [false, true].flatMap(f => at(now, f).map(r => row(nm(r), (f ? 'জ্বালানী' : 'মিল') + ' ম্যানেজার (চলতি)', acts(r)))).join('') : '';
+
+  $('app').innerHTML = `<div class="now">${nowBox('মিল ম্যানেজার', false)}${nowBox('জ্বালানী ম্যানেজার', true)}</div>
+    ${extraNow ? `<div class="card"><ul class="list">${extraNow}</ul></div>` : ''}
+    <h2 class="sec">আসন্ন মিল ম্যানেজার</h2><div class="card"><ul class="list">${meal}</ul></div>
+    <h2 class="sec">জ্বালানী ম্যানেজারির রুমক্রম</h2>
+    ${guessed ? '<div class="msg warn">কোনো রেকর্ড নেই, তাই চলতি মাস থেকে রুম ৬ ধরা হয়েছে।</div>' : ''}
+    <div class="card">${fuel || 'সদস্যদের রুম নম্বর দেওয়া নেই।'}</div>
+    <h2 class="sec">অতীতের ম্যানেজার</h2>${past || '<div class="msg">এখনও কোনো অতীত রেকর্ড নেই।</div>'}
+    ${ad ? '<button class="btn fab" id="add">＋ ম্যানেজার যোগ</button>' : ''}`;
   if (!ad) return;
-  $('add').onclick = () => formSheet({ title: 'ম্যানেজার যোগ', fields: [{ k: 'Month', label: 'মাস', type: 'month', req: 1 }, { k: 'Type', label: 'দায়িত্ব', type: 'select', opts: ['Meal', 'Fuel'] }, { k: 'UID', label: 'সদস্য', type: 'member', req: 1 }], vals: { Month: thisMonth() }, onSave: v => v.UID ? send({ sheet: 'Managers', op: 'add', fields: { Month: v.Month, Type: v.Type, UID: v.UID, MemberName: memName(v.UID) } }) : false });
-  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const r = D.managers[b.dataset.d]; if (confirm('তালিকা থেকে সরাবেন?')) { const { _row, ...vals } = r._r; send({ sheet: 'Managers', op: 'delete', match: { row: _row, vals } }, 'সরানো হয়েছে'); } });
+
+  const match = r => { const { _row, ...vals } = r._r; return { row: _row, vals }; };
+  const sheet = (old, vals) => formSheet({
+    title: old ? 'ম্যানেজার সংশোধন' : 'ম্যানেজার যোগ',
+    fields: [{ k: 'Month', label: 'মাস', type: 'month', req: 1 }, { k: 'Type', label: 'দায়িত্ব', type: 'select', opts: ['Meal', 'Fuel'] }, { k: 'UID', label: 'সদস্য', type: 'member', req: 1 }],
+    vals,
+    onSave: v => {
+      const clash = D.managers.find(r => r !== old && r.month === v.Month && isFuel(r) === (v.Type === 'Fuel'));
+      if (clash && !confirm(`এই মাসে ${clash.name} আগে থেকেই আছেন। তবুও রাখবেন?`)) return false;
+      const fields = { Month: v.Month, Type: v.Type, UID: v.UID, MemberName: memName(v.UID) };
+      return send(old ? { sheet: 'Managers', op: 'update', match: match(old), fields } : { sheet: 'Managers', op: 'add', fields });
+    }
+  });
+  $('add').onclick = () => sheet(null, { Month: now });
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const [Month, Type, UID] = b.dataset.a.split('|'); sheet(null, { Month, Type, UID }); });
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const r = D.managers[b.dataset.e]; sheet(r, { Month: r.month, Type: isFuel(r) ? 'Fuel' : 'Meal', UID: r.uid }); });
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { if (confirm('তালিকা থেকে সরাবেন?')) send({ sheet: 'Managers', op: 'delete', match: match(D.managers[b.dataset.d]) }, 'সরানো হয়েছে'); });
 } });
 </script>
 </body>
