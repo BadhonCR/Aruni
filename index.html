@@ -93,7 +93,7 @@ start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function r
   const c = calcMonth(D, MONTH), m = c.people.find(p => p.uid === me().uid), s = sess();
   const mx = calcExtra(D, MONTH).byUid[me().uid];
   $('app').innerHTML = `
-  ${s.tempPw ? '<div class="msg warn">🔑 আপনি এখনও ফোন নম্বরকে পাসওয়ার্ড হিসেবে ব্যবহার করছেন। <a href="settings.html"><b>সেটিং</b></a> থেকে নতুন পাসওয়ার্ড দিন।</div>' : ''}
+  ${s.tempPw ? '<div class="msg warn">🔑 আপনি এখনও প্রাথমিক পাসওয়ার্ড ব্যবহার করছেন। <a href="settings.html"><b>সেটিং</b></a> থেকে নতুন পাসওয়ার্ড দিন।</div>' : ''}
   <div class="bar">${monthSelect()}</div>
   <div class="kpi big" style="margin-bottom:6px"><span>চলতি মাসের মিল রেট</span><b>${tk(c.rate, 2)}</b><span>মোট বাজার ${tk(c.totalBazaar)} ÷ মোট মিল ${bn(c.totalMeals)}</span></div>
   <div class="ph"><span class="av">${avHtml(me().uid, me().name)}</span><div><h2>আপনার ব্যক্তিগত হিসাব</h2><small>${esc(me().name || '')} · ${esc(monthLabel(MONTH))}</small></div></div>
