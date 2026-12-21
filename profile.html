@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2f2b">
+<title>সদস্য প্রোফাইল | অরুণি ছাত্রাবাস</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/rates.js"></script>
+<script src="assets/js/month.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+const PID = new URLSearchParams(location.search).get('uid');
+const fd = s => s ? longDate(s) : '—';
+const tbl = (title, heads, rows) => `<div class="card"><h2>${title}</h2>${rows.length ? `<div style="overflow-x:auto"><table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="sub">কোনো তথ্য নেই।</p>'}</div>`;
+start({ nav: 'more', title: 'সদস্য প্রোফাইল', render: function render(D) {
+  const m = D.members.find(x => x.uid === PID);
+  if (!m) { $('app').innerHTML = '<div class="msg err">সদস্য পাওয়া যায়নি।</div>'; return; }
+  const mine = r => r.uid ? r.uid === m.uid : r.name === m.name, byDate = a => a.filter(mine).sort((x, y) => y.date.localeCompare(x.date));
+  const n = v => bn(Math.round(v)), bal = v => `<span class="${v >= 0 ? 'pos' : 'neg'}">${tk(Math.round(v))}</span>`;
+  const hist = [...monthsOf(D)].sort().reverse().map(M => {
+    const p = calcMonth(D, M).people.find(x => x.uid === m.uid), x = calcExtra(D, M).byUid[m.uid];
+    return (p || x) && { M, p: p || {}, x };
+  }).filter(Boolean);
+  const cur = hist.find(h => h.M === MONTH), p = cur ? cur.p : {}, x = cur && cur.x;
+  const info = [['রুম', m.room ? bn(m.room) : ''], ['প্রতিষ্ঠান', esc(m.inst)], ['ঠিকানা', esc(m.address)], ['মোবাইল', m.phone ? `<a href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : ''], ['Facebook', /^https?:\/\//.test(m.fb || '') ? `<a href="${esc(m.fb)}" target="_blank" rel="noopener noreferrer">প্রোফাইল দেখুন</a>` : esc(m.fb)], ['যোগদান', m.join ? fd(m.join) : ''], ['প্রস্থান', m.leave ? fd(m.leave) : '']].filter(r => r[1]);
+  const mealsM = byDate(D.meals).filter(r => ymOf(r.date) === MONTH);
+  $('app').innerHTML = `<p><button type="button" class="btn ghost sm" onclick="history.back()">← ফিরে যান</button></p>
+    <div class="card" style="text-align:center"><span class="av" style="width:104px;height:104px;font-size:2.4rem;margin:0 auto">${avHtml(m.uid, m.name)}</span><h2>${esc(m.name)}</h2><span class="chip">${esc(m.uid)}</span> <span class="chip${m.status === 'Left' ? ' no' : ''}">${m.status === 'Left' ? 'প্রাক্তন' : 'সক্রিয়'}</span></div>
+    ${tbl('ব্যক্তিগত তথ্য', ['বিষয়', 'তথ্য'], info)}
+    <p>${monthSelect()}</p>
+    ${tbl('নির্বাচিত মাসের হিসাব', ['বিষয়', 'পরিমাণ'], cur ? [['মোট মিল', bn(p.meals || 0)], ['মিল জমা', tk(p.mdep || 0)], ['মিল খরচ', tk(Math.round(p.mcost || 0))], ['মিল ব্যালেন্স', bal(p.mbal || 0)], ['জ্বালানী শেয়ার', tk(Math.round(p.fshare || 0))], ['জ্বালানী জমা', tk(p.fdep || 0)], ['জ্বালানী ব্যালেন্স', bal(p.fbal || 0)], ['সিট ভাড়া', p.rent ? 'Paid' : 'Due'], ['বাড়তি রান্নার খরচ', tk(Math.round(x ? x.cost : 0))], ['বাড়তি রান্নায় জমা', tk(x ? x.dep : 0)]] : [])}
+    ${tbl('মাসভিত্তিক সকল হিসাব', ['মাস', 'মিল', 'মিল ব্যালেন্স', 'জ্বালানী ব্যালেন্স', 'ভাড়া', 'বাড়তি রান্না'], hist.map(h => [monthLabel(h.M), bn(h.p.meals || 0), bal(h.p.mbal || 0), bal(h.p.fbal || 0), h.p.rent ? 'Paid' : 'Due', h.x ? bal(h.x.bal) : '—']))}
+    ${tbl('দৈনিক মিল (নির্বাচিত মাস)', ['তারিখ', 'মিল'], mealsM.map(r => [fd(r.date), bn(r.count)]))}
+    ${tbl('মিলের সকল জমা', ['তারিখ', 'টাকা'], byDate(D.mealDeposits).map(r => [fd(r.date), n(r.amount)]))}
+    ${tbl('জ্বালানী ও ভাড়ার সকল জমা', ['তারিখ', 'টাকা', 'মন্তব্য'], byDate(D.fuelDeposits).map(r => [fd(r.date), n(r.amount), esc(r.note)]))}
+    ${tbl('উন্নয়ন তহবিল', ['তারিখ', 'জমা', 'খরচ', 'মন্তব্য'], byDate(D.devFund).map(r => [fd(r.date), n(r.deposit), n(r.expense), esc(r.note)]))}
+    ${tbl('ম্যানেজারের দায়িত্ব', ['মাস', 'ধরন'], D.managers.filter(mine).sort((a, b) => b.month.localeCompare(a.month)).map(r => [monthLabel(r.month), esc(r.type)]))}
+    ${tbl('পরিষ্কারের দায়িত্ব', ['তারিখ', 'অবস্থা'], D.cleaning.filter(r => r.uid1 === m.uid || r.uid2 === m.uid).sort((a, b) => b.date.localeCompare(a.date)).map(r => [fd(r.date), r.status === 'Completed' ? 'সম্পন্ন' : 'বাকি']))}`;
+  bindMonth(() => render(D));
+} });
+</script>
+</body>
+</html>
