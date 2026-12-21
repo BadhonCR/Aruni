@@ -40,13 +40,15 @@ input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--br
 
 html,body{overscroll-behavior-y:contain}
 .bar-m{display:none}
+.r-meta .r-pair b{margin-right:auto}.r-meta .r-pair span+b+span{min-width:0}
+input{scroll-margin-block:120px}.row .p{border-color:var(--brand);font-weight:700}
 .link{border:0;background:none;color:var(--neg);font:inherit;font-weight:600;min-height:44px;cursor:pointer}
 @media(max-width:559px){
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   .wrap{padding:10px;gap:12px}.card{padding:12px;border-radius:14px}
   input,select{font-size:16px;min-height:48px;min-width:0}
   .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.chip{min-height:46px;padding:4px 6px;line-height:1.25}
-  .row{grid-template-columns:repeat(3,minmax(0,1fr))}.row .n{grid-column:1/3}.row .x{grid-column:3;grid-row:1;min-height:44px}
+  .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr)}.row input,.row select{padding-inline:8px}.row .n{grid-column:1/3}.row .x{grid-column:3;grid-row:1;min-height:44px}
   .bar-m{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:8;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff}
   .bar-m b{display:block;color:var(--dawn);font-size:1.3rem;line-height:1.2}
   .bar-m .btn{background:var(--dawn);color:var(--ink)}
@@ -90,7 +92,7 @@ html,body{overscroll-behavior-y:contain}
         <div><label for="date">তারিখ</label><input id="date" type="date"><span class="day" id="dayname"></span></div>
         <div><label for="shopper">বাজারকারী</label><select id="shopper"></select></div>
         <div id="own-wrap" hidden><label for="shopper-own">বাজারকারীর নাম</label><input id="shopper-own" placeholder="নিজে লিখুন" autocomplete="off"></div>
-        <div><label for="mealcount">সেদিনের মিল সংখ্যা</label><input id="mealcount" inputmode="decimal" placeholder="যেমন: ৪৫" autocomplete="off"></div>
+        <div><label for="mealcount">সেদিনের মিল সংখ্যা</label><input id="mealcount" inputmode="decimal" placeholder="যেমন: ৪৫" autocomplete="off"><span class="day" id="charge"></span></div>
       </div>
     </section>
 
@@ -125,7 +127,7 @@ html,body{overscroll-behavior-y:contain}
         <div><span>তারিখ</span><b id="r-date">—</b></div>
         <div><span>মিল ম্যানেজার</span><b id="r-manager">—</b></div>
         <div><span>বাজারকারী</span><b id="r-shopper">—</b></div>
-        <div><span>মিল সংখ্যা</span><b id="r-meals">—</b></div>
+        <div class="r-pair"><span>মিল সংখ্যা</span><b id="r-meals">—</b><span>মিল চার্জ</span><b id="r-charge">—</b></div>
       </div>
       <table class="r-table">
         <thead><tr><th class="c">#</th><th>পণ্য</th><th>পরিমাণ</th><th class="rt">দাম (৳)</th></tr></thead>
@@ -137,7 +139,7 @@ html,body{overscroll-behavior-y:contain}
     </article>
   </aside>
 </div>
-<div class="bar-m"><div>সর্বমোট<b id="total-m">৳ ০</b></div><button type="button" class="btn" id="dl-m">⬇️ ডাউনলোড</button></div>
+<div class="bar-m"><div>সর্বমোট<b id="total-m">৳ ০</b><small id="charge-m">মিল চার্জ —</small></div><button type="button" class="btn" id="dl-m">⬇️ ডাউনলোড</button></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -183,12 +185,14 @@ function addItem(name = '', unit = 'কেজি', focus = true) {
   d.innerHTML = `<input class="n" placeholder="পণ্যের নাম" value="${esc(name)}" aria-label="পণ্যের নাম">
     <input class="q" inputmode="decimal" placeholder="পরিমাণ" aria-label="পরিমাণ">
     <select class="u" aria-label="একক">${UNITS.map(u => `<option${u === unit ? ' selected' : ''}>${u}</option>`).join('')}</select>
-    <input class="p" inputmode="decimal" placeholder="দাম ৳" aria-label="দাম">
+    <input class="p" inputmode="decimal" enterkeyhint="done" placeholder="দাম ৳" aria-label="দাম">
     <button type="button" class="x" aria-label="মুছুন">✕</button>`;
   $('rows').appendChild(d);
-  if (focus) (name ? d.querySelector('.q') : d.querySelector('.n')).focus();
+  if (focus) focusField(d.querySelector(name ? '.p' : '.n'));
   syncChips(); render();
 }
+// ফোনের কীবোর্ড খুলতে হলে ট্যাপের সাথে সাথেই focus করতে হয়
+function focusField(el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 function syncChips() {
   document.querySelectorAll('.chip[data-p]').forEach(c => c.classList.toggle('on', items.some(i => i.name === c.dataset.p)));
 }
@@ -197,7 +201,7 @@ $('chips').addEventListener('click', e => {
   const c = e.target.closest('.chip'); if (!c) return;
   if (c.dataset.own) return addItem('', 'কেজি');
   const ex = items.find(i => i.name === c.dataset.p);
-  if (ex) { const r = $('rows').querySelector(`[data-id="${ex.id}"]`); r.scrollIntoView({ block: 'center', behavior: 'smooth' }); return r.querySelector('.q').focus(); }
+  if (ex) { const r = $('rows').querySelector(`[data-id="${ex.id}"]`); return focusField(r.querySelector('.p')); }
   addItem(c.dataset.p, PRODUCTS.find(p => p[0] === c.dataset.p)[1]);
 });
 $('rows').addEventListener('input', e => {
@@ -208,6 +212,7 @@ $('rows').addEventListener('input', e => {
   render();
 });
 $('rows').addEventListener('change', e => { if (e.target.classList.contains('u')) { const r = e.target.closest('.row'); items.find(i => i.id === +r.dataset.id).unit = e.target.value; render(); } });
+$('rows').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 $('rows').addEventListener('click', e => {
   const x = e.target.closest('.x'); if (!x) return;
   const r = x.closest('.row'); items = items.filter(i => i.id !== +r.dataset.id); r.remove(); syncChips(); render();
@@ -239,6 +244,10 @@ function render() {
     : '<tr><td colspan="4" class="r-empty">পণ্য যোগ করুন…</td></tr>';
   const total = grandTotal(), goods = total - tv;
   $('sub-note').textContent = tv > 0 ? `(পণ্য ৳ ${money(goods)} + যাতায়ত ৳ ${money(tv)})` : '';
+  const mc = num($('mealcount').value), charge = mc > 0 && total > 0 ? '৳ ' + money(total / mc) : '—';
+  $('r-charge').textContent = charge;
+  $('charge').textContent = charge === '—' ? '' : 'মিল চার্জ: ' + charge;
+  $('charge-m').textContent = 'মিল চার্জ ' + charge;
   $('total').textContent = $('total-m').textContent = $('r-total').textContent = '৳ ' + money(total);
   $('fname').textContent = fileName();
   saveDraft();
