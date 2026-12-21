@@ -15,7 +15,7 @@
 <script src="assets/js/core.js"></script>
 <script>
 start({ nav: 'fuel', title: 'সিট ভাড়া', sub: 'Paid / Due — ভাড়া দেওয়া হয়েছে কি না', render: function render(D) {
-  const c = calcMonth(D, MONTH), ed = can('fuel'), act = c.people.filter(p => p.active);
+  const c = calcMonth(D, MONTH), ed = can('rent'), act = c.people.filter(p => p.active);
   const paid = act.filter(p => p.rent);
   $('app').innerHTML = `<div class="bar">${monthSelect()}</div>
   <div class="card"><b>${bn(paid.length)} / ${bn(act.length)} জন দিয়েছেন</b> <span class="mut">· আদায় ${tk(paid.reduce((s, p) => s + p.rentAmt, 0))} / ${tk(act.reduce((s, p) => s + p.rentAmt, 0))}</span></div>
