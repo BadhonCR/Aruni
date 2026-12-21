@@ -18,9 +18,9 @@ start({ nav: 'more', back: true, title: 'সেটিং', render: function rend
   const ad = can('admin'), isSuper = me().uid === 'admin';
   const tg = (m, k, l) => `<label style="display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0;font-weight:500"><input type="checkbox" style="width:22px;min-height:22px" data-u="${esc(m.uid)}" data-k="${k}"${m[{ admin: 'admin', meal: 'pMeal', fuel: 'pFuel', dev: 'pDev', rent: 'pRent', extra: 'pExtra' }[k]] ? ' checked' : ''}> ${l}</label>`;
   $('app').innerHTML = `
-  ${isSuper ? '' : `<div class="card"><h2>পাসওয়ার্ড পরিবর্তন</h2><form id="pw"><label for="o">বর্তমান পাসওয়ার্ড (প্রথমবার: ফোন নম্বর)</label><input id="o" type="password" autocomplete="current-password" required><label for="n">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label><input id="n" type="password" autocomplete="new-password" minlength="6" required><button class="btn" style="width:100%;margin-top:12px">পরিবর্তন করুন</button></form></div>`}
+  ${isSuper ? '' : `<div class="card"><h2>পাসওয়ার্ড পরিবর্তন</h2><form id="pw"><label for="o">বর্তমান পাসওয়ার্ড</label><input id="o" type="password" autocomplete="current-password" required><label for="n">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label><input id="n" type="password" autocomplete="new-password" minlength="6" required><button class="btn" style="width:100%;margin-top:12px">পরিবর্তন করুন</button></form></div>`}
   ${ad ? `<div class="card"><h2>পারমিশন ব্যবস্থাপনা</h2><p class="sub">টিক দিলে সাথে সাথে চালু, তুললে বন্ধ হয়ে যায়। Admin-এর কাছে সব অ্যাক্সেস থাকে।</p>
-    ${D.members.filter(m => m.status !== 'Left').map(m => `<div class="item" style="display:block"><b>${esc(m.name)}</b> <span class="chip">${esc(m.uid)}</span>${m.phone ? '' : ' <span class="chip no">ফোন নম্বর নেই</span>'}<div>${tg(m, 'admin', 'Admin')}${tg(m, 'meal', 'Meal')}${tg(m, 'fuel', 'Fuel')}${tg(m, 'dev', 'উন্নয়ন তহবিল')}${tg(m, 'rent', 'সিট ভাড়া')}${tg(m, 'extra', 'বাড়তি রান্না')}</div><button class="btn ghost sm" data-r="${esc(m.uid)}">পাসওয়ার্ড রিসেট (ফোন নম্বরে ফেরত)</button></div>`).join('')}</div>` : ''}
+    ${D.members.filter(m => m.status !== 'Left').map(m => `<div class="item" style="display:block"><b>${esc(m.name)}</b> <span class="chip">${esc(m.uid)}</span>${m.phone ? '' : ' <span class="chip no">ফোন নম্বর নেই</span>'}<div>${tg(m, 'admin', 'Admin')}${tg(m, 'meal', 'Meal')}${tg(m, 'fuel', 'Fuel')}${tg(m, 'dev', 'উন্নয়ন তহবিল')}${tg(m, 'rent', 'সিট ভাড়া')}${tg(m, 'extra', 'বাড়তি রান্না')}</div><button class="btn ghost sm" data-r="${esc(m.uid)}">পাসওয়ার্ড রিসেট</button></div>`).join('')}</div>` : ''}
   <div class="card"><button class="btn danger" style="width:100%" id="lo2">লগআউট</button></div>`;
   $('lo2').onclick = logout;
   if ($('pw')) $('pw').onsubmit = async e => { e.preventDefault(); const r = await api({ op: 'changePassword', oldPassword: $('o').value, newPassword: $('n').value }); if (r.status === 'success') { localStorage.setItem(SKEY, JSON.stringify({ ...sess(), tempPw: false })); toast('পাসওয়ার্ড বদলানো হয়েছে ✓'); $('pw').reset(); } else toast('⚠️ ' + (r.message || 'সমস্যা হয়েছে')); };
@@ -29,7 +29,7 @@ start({ nav: 'more', back: true, title: 'সেটিং', render: function rend
     const r = await api({ op: 'adminUser', uid: c.dataset.u, [c.dataset.k]: c.checked });
     if (r.status === 'success') { toast('পারমিশন হালনাগাদ ✓'); refresh(); } else { toast('⚠️ ' + r.message); c.checked = !c.checked; }
   });
-  document.querySelectorAll('[data-r]').forEach(b => b.onclick = async () => { if (!confirm('পাসওয়ার্ড রিসেট করবেন? আবার ফোন নম্বরই পাসওয়ার্ড হবে।')) return; const r = await api({ op: 'adminUser', uid: b.dataset.r, resetPassword: true }); toast(r.status === 'success' ? 'রিসেট হয়েছে ✓' : '⚠️ ' + r.message); });
+  document.querySelectorAll('[data-r]').forEach(b => b.onclick = async () => { if (!confirm('পাসওয়ার্ড রিসেট করবেন? প্রাথমিক পাসওয়ার্ড আবার চালু হবে।')) return; const r = await api({ op: 'adminUser', uid: b.dataset.r, resetPassword: true }); toast(r.status === 'success' ? 'রিসেট হয়েছে ✓' : '⚠️ ' + r.message); });
 } });
 </script>
 </body>
