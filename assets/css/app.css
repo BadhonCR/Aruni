@@ -205,3 +205,13 @@ th.sx.on{color:var(--brand);background:#e7f4f0}th.sx.on .ar{opacity:1}
 /* রিপোর্ট পাতা: PDF/JPG/PNG/WebP বোতাম */
 .dl4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 .dl4 .btn{padding:9px 4px}
+
+/* প্রোফাইল: তথ্যের টেবিল পাশে স্ক্রল ছাড়াই */
+table.kv th,table.kv td{text-align:left;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+table.kv th:first-child,table.kv td:first-child{width:6.5em}
+table.wrap-last td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:7em}
+.seen{font-size:.82rem;color:var(--mut);margin-top:8px}.seen.on{color:var(--pos);font-weight:700}
+.pf-a{flex-wrap:wrap}.pf-a a{min-width:110px}
+.zoom{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.zoom img{width:min(100%,640px);max-height:100%;object-fit:contain}
+.zoom button{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1.2rem;cursor:pointer}
