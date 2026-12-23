@@ -53,7 +53,7 @@ start({ nav: 'more', title: 'সদস্য প্রোফাইল', render: 
     return (p || x) && { M, p: p || {}, x };
   }).filter(Boolean);
   const cur = hist.find(h => h.M === MONTH), p = cur ? cur.p : {}, x = cur && cur.x;
-  const info = [['রুম', m.room ? bn(m.room) : ''], ['পেশা', esc(m.inst)], ['ঠিকানা', esc(m.address)], ['মোবাইল', m.phone ? `<a href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : ''], ['Facebook', /^https?:\/\//.test(m.fb || '') ? `<a href="${esc(m.fb)}" target="_blank" rel="noopener noreferrer">প্রোফাইল দেখুন</a>` : esc(m.fb)], ['যোগদান', m.join ? fd(m.join) : ''], ['প্রস্থান', m.leave ? fd(m.leave) : '']].filter(r => r[1]);
+  const info = [['রুম', m.room ? bn(m.room) : ''], ['পেশা', esc(m.inst)], ['ঠিকানা', esc(m.address)], ['মোবাইল', m.phone ? `<a href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : ''], ['যোগদান', m.join ? fd(m.join) : ''], [tenureLabel(m), tenure(m)], ['প্রস্থান', m.leave ? fd(m.leave) : '']].filter(r => r[1]);
   const mealsM = byDate(D.meals).filter(r => ymOf(r.date) === MONTH);
   $('app').innerHTML = `<p><button type="button" class="btn ghost sm" onclick="history.back()">← ফিরে যান</button></p>
     <div class="card" style="text-align:center"><span class="av" id="pfav" style="width:104px;height:104px;font-size:2.4rem;margin:0 auto">${avHtml(m.uid, m.name)}</span><h2>${esc(m.name)}</h2><span class="chip">${esc(m.uid)}</span> <span class="chip${m.status === 'Left' ? ' no' : ''}">${m.status === 'Left' ? 'প্রাক্তন' : 'সক্রিয়'}</span>${seen(m.lastSeen)}${contacts(m)}</div>
