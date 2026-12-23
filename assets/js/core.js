@@ -43,6 +43,8 @@ const TABS = {
   fuel: [['fuel-deposit.html', 'জমা'], ['fuel-expense.html', 'খরচ'], ['rent.html', 'সিট ভাড়া'], ['extra-cook.html', 'বাড়তি রান্না']]
 };
 let DATA = null, MONTH = '';
+// স্থির ফাইল (পেজ, CSS, JS, ফন্ট) ফোনে জমা রাখে, তাই রিলোড দ্রুত হয়
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 // ---------- রিফ্রেস প্রগ্রেস (উপরের বারের রঙ) ----------
 const prog = { t: null, p: 0, el: () => document.querySelector('.top'),
   set(v) { const e = prog.el(); if (e) e.style.setProperty('--p', (prog.p = v) + '%'); },
@@ -82,12 +84,30 @@ async function start(o) {
   $('rf').onclick = () => window.refresh && window.refresh();
   if (o.need && !can(o.need)) { $('msg').className = 'msg err'; $('msg').textContent = '🔒 এই পেজ দেখার অনুমতি আপনার নেই।'; return; }
   const paint = raw => { DATA = normalizeData(raw); $('msg').hidden = true; $('app').hidden = false; showAvatar(DATA); pickMonth(); o.render(DATA); };
-  window.refresh = async () => { prog.start(); try { const raw = await fetchRaw(); prog.set(95); try { localStorage.setItem(CACHE, JSON.stringify(raw)); } catch (e) { } paint(raw); prog.done(); } catch (e) { prog.done(false); if (!DATA) { $('msg').hidden = false; $('msg').className = 'msg err'; $('msg').innerHTML = 'ডেটা আনা যায়নি। <button class="btn sm" onclick="refresh()">আবার চেষ্টা</button>'; } else toast('অফলাইন — আগের তথ্য দেখানো হচ্ছে'); } };
-  try { const c = localStorage.getItem(CACHE); if (c) paint(JSON.parse(c)); } catch (e) { }
+  // আগের আঁকা তথ্যের সাথে না মিললে তবেই আবার আঁকা হয় (LastSeen বদল শুধু প্রোফাইল পেজে গোনা হয়)
+  const sig = raw => JSON.stringify(raw, (k, v) => k === 'LastSeen' && file() !== 'profile.html' ? undefined : v);
+  let shown = '', seq = 0, last = 0;
+  window.refresh = async () => {
+    const n = ++seq; last = Date.now(); prog.start();
+    try {
+      const raw = await fetchRaw();
+      if (n !== seq) return;   // এর পরে নতুন অনুরোধ গেছে, পুরনো উত্তর বাদ
+      prog.set(95);
+      try { localStorage.setItem(CACHE, JSON.stringify(raw)); } catch (e) { }
+      const s = sig(raw); if (s !== shown) { paint(raw); shown = s; }
+      prog.done();
+    } catch (e) {
+      if (n !== seq) return;
+      prog.done(false);
+      if (!DATA) { $('msg').hidden = false; $('msg').className = 'msg err'; $('msg').innerHTML = 'ডেটা আনা যায়নি। <button class="btn sm" onclick="refresh()">আবার চেষ্টা</button>'; }
+      else toast('অফলাইন — আগের তথ্য দেখানো হচ্ছে');
+    }
+  };
+  try { const c = localStorage.getItem(CACHE); if (c) { const raw = JSON.parse(c); paint(raw); shown = sig(raw); } } catch (e) { }
   refresh();
   // পাতা খোলা থাকলে ৪ মিনিট পরপর "অনলাইনে আছি" জানানো
   setInterval(() => { if (!document.hidden) api({ op: 'ping' }); }, 4 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && DATA) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && DATA && Date.now() - last > 30000) refresh(); });
 }
 // হেডারের বৃত্তে নিজের ছবি; ছবি না থাকলে বা লোড না হলে নামের প্রথম বর্ণ
 function showAvatar(d) {
