@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
 :root{--ink:#0e2f2b;--brand:#0b6b5a;--dawn:#f2a33a;--bg:#f1f5f4;--card:#fff;--line:#dce5e2;--tx:#12201e;--mut:#5d6e6a;--pos:#0e7a3e;--neg:#c0392b;--r:14px}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
