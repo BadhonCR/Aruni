@@ -18,7 +18,23 @@
 <script src="assets/js/data.js"></script>
 <script src="assets/js/core.js"></script>
 <script>
-let F = 'active', Q = '';
+let F = 'active', Q = '', S = '', DESC = false;
+// সাজানোর বিষয়; মান না থাকা (null) সদস্য ঊর্ধ্ব বা অধঃ দুই ক্রমেই সবার শেষে থাকে
+const SORTS = { '': 'ডিফল্ট (রুম)', name: 'নাম', uid: 'UID', join: 'যোগদানের তারিখ', tenure: 'যোগদানের পর', room: 'রুম নম্বর' };
+const byUid = (a, b) => a.uid.localeCompare(b.uid, 'en', { numeric: true });
+const sortVal = {
+  name: m => m.name, uid: m => m.uid || null, join: m => m.join || null, room: m => m.room,
+  tenure: m => tenure(m) ? dUTC(m.status === 'Left' ? m.leave : todayStr()) - dUTC(m.join) : null
+};
+function sortMembers(list) {
+  if (!S) return [...list].sort((a, b) => (a.room || 99) - (b.room || 99) || byUid(a, b));
+  return [...list].sort((a, b) => {
+    const x = sortVal[S](a), y = sortVal[S](b);
+    if (x === null || y === null) return (x === null) - (y === null) || byUid(a, b);
+    const c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), S === 'name' ? 'bn' : 'en', { numeric: true });
+    return (DESC ? -c : c) || byUid(a, b);
+  });
+}
 // photoOk ও firstCh core.js-তেই আছে; এখানে আবার const ঘোষণা করলে পুরো স্ক্রিপ্ট SyntaxError-এ থেমে যায় (পাতা ফাঁকা থাকে)
 const fbUrl = v => /^https?:\/\//i.test(v) ? v : 'https://facebook.com/' + encodeURIComponent(v.replace(/^@/, ''));
 // ফোন নম্বর → WhatsApp লিংক (বাংলা অঙ্ক, ড্যাশ, শুরুর ০ বাদ পড়া — সব সামলায়)
@@ -27,8 +43,9 @@ const link = (h, t, c) => `<a class="btn sm ${c}" href="${esc(h)}"${h.startsWith
 start({ nav: 'more', back: true, title: 'সদস্য', render: function render(D) {
   const ad = can('admin'), ms = D.members.filter(m => (F === 'all' || (F === 'left') === (m.status === 'Left')) && (!Q || [m.name, m.uid, m.inst, m.address, 'রুম ' + m.room].join(' ').toLowerCase().includes(Q)));
   $('app').innerHTML = `<div class="bar"><input id="q" type="search" placeholder="🔎 নাম, রুম, পেশা" value="${esc(Q)}"><select id="fl"><option value="active">সক্রিয়</option><option value="left">প্রাক্তন</option><option value="all">সকল</option></select></div>
+  <div class="bar"><select id="so" aria-label="সাজানোর বিষয়">${Object.entries(SORTS).map(([k, l]) => `<option value="${k}"${k === S ? ' selected' : ''}>সাজান: ${l}</option>`).join('')}</select><button type="button" class="btn ghost" id="dir"${S ? '' : ' disabled style="opacity:.5"'}>${DESC ? '↓ অধঃক্রম' : '↑ ঊর্ধ্বক্রম'}</button></div>
   <p class="sub">${bn(ms.length)} জন</p>
-  ${[...ms].sort((a, b) => (a.room || 99) - (b.room || 99) || a.uid.localeCompare(b.uid, 'en', { numeric: true })).map(m => { const wa = waUrl(m.phone); return `<div class="card mc${m.status === 'Left' ? ' left' : ''}">
+  ${sortMembers(ms).map(m => { const wa = waUrl(m.phone); return `<div class="card mc${m.status === 'Left' ? ' left' : ''}">
     <div class="mc-h"><span class="av" data-pf="${esc(m.uid)}" style="cursor:pointer">${photoOk(m.photo) ? `<img data-pf="${esc(m.uid)}" src="${esc(m.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc(firstCh(m.name))}</span>
       <div style="flex:1;min-width:0"><b><a href="profile.html?uid=${encodeURIComponent(m.uid)}" style="color:inherit">${esc(m.name)}</a></b><div><span class="chip">${esc(m.uid)}</span> ${m.status === 'Left' ? '<span class="chip no">প্রাক্তন</span>' : m.room ? `<span class="chip f">রুম ${bn(m.room)}</span>` : ''}</div></div>
       ${ad ? `<button class="btn ghost sm" data-e="${D.members.indexOf(m)}" aria-label="সম্পাদনা">✏️</button>` : ''}</div>
@@ -36,6 +53,8 @@ start({ nav: 'more', back: true, title: 'সদস্য', render: function rend
     ${wa || m.fb || m.phone ? `<div class="mc-a">${m.phone ? link('tel:' + m.phone, '📞 কল', 'ghost') : ''}${wa ? link(wa, 'WhatsApp', 'wa') : ''}${m.fb ? link(fbUrl(m.fb), 'Facebook', 'fb') : ''}</div>` : ''}</div>`; }).join('')}
   ${ad ? '<button class="btn fab" id="add">＋ নতুন সদস্য</button>' : ''}`;
   $('fl').value = F; $('fl').onchange = e => { F = e.target.value; render(D); };
+  $('so').onchange = e => { S = e.target.value; DESC = false; render(D); };
+  $('dir').onclick = () => { DESC = !DESC; render(D); };
   $('q').oninput = e => { Q = e.target.value.trim().toLowerCase(); const p = e.target.selectionStart; render(D); $('q').focus(); $('q').setSelectionRange(p, p); };
   if (!ad) return;
   const fields = [{ k: 'name', label: 'নাম', req: 1 }, { k: 'phone', label: 'মোবাইল নম্বর', type: 'tel' }, { k: 'room', label: 'রুম নম্বর', type: 'select', opts: ['', ...Object.keys(SEAT_RENT)] }, { k: 'institution', label: 'পেশা' }, { k: 'address', label: 'স্থায়ী ঠিকানা' }, { k: 'facebook', label: 'Facebook ID / লিংক' }, { k: 'joinDate', label: 'যোগদানের তারিখ', type: 'date' }, { k: 'status', label: 'অবস্থা', type: 'select', opts: ['Active', 'Left'] }, { k: 'leaveDate', label: 'ছাড়ার তারিখ (প্রাক্তন হলে)', type: 'date' }];
