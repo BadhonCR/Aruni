@@ -168,6 +168,19 @@ const dUTC = s => new Date(s + 'T00:00:00Z');
 const addDays = (s, n) => { const d = dUTC(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const nextFriday = () => { const t = todayStr(); return addDays(t, (5 - dUTC(t).getUTCDay() + 7) % 7); };   // আজ শুক্রবার হলে আজই
 const longDate = s => dUTC(s).toLocaleDateString('bn-BD', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+// যোগদান থেকে অতিবাহিত সময়: 'X বছর Y মাস Z দিন' (প্রাক্তন হলে ছাড়ার তারিখ পর্যন্ত); হিসাব করা না গেলে ''
+function tenure(m) {
+  const from = m.join, to = m.status === 'Left' ? m.leave : todayStr();
+  if (!from || !to || from > to) return '';
+  const a = dUTC(from), b = dUTC(to);
+  // n মাস পরের তারিখ; সেই মাসে দিনটি না থাকলে মাসের শেষ দিন (যেমন ৩১ জানুয়ারি → ২৮ ফেব্রুয়ারি)
+  const plus = n => { const y = a.getUTCFullYear(), mo = a.getUTCMonth() + n, last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, mo, Math.min(a.getUTCDate(), last))); };
+  let n = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth();
+  if (plus(n) > b) n--;
+  const days = Math.round((b - plus(n)) / 864e5);
+  return [[Math.floor(n / 12), 'বছর'], [n % 12, 'মাস'], [days, 'দিন']].filter(x => x[0]).map(x => bn(x[0]) + ' ' + x[1]).join(' ') || '০ দিন';
+}
+const tenureLabel = m => m.status === 'Left' ? 'মেসে ছিলেন' : 'যোগদানের পর';
 async function send(p, okMsg = 'সংরক্ষণ হয়েছে ✓') {
   const r = await api(p);
   if (r.status === 'success') { toast(okMsg); await refresh(); return true; }
