@@ -10,6 +10,10 @@
 <link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&amp;family=Noto+Sans+Bengali:wght@400;500;600;700&amp;display=swap">
 <link rel="stylesheet" href="assets/css/app.css">
+<style>
+#acct .gs{display:block;font-size:.68rem;font-weight:400;color:var(--mut);white-space:normal;line-height:1.2}
+#acct .tabs a{display:flex;align-items:center;justify-content:center;min-height:42px}
+</style>
 </head>
 <body>
 <script src="assets/js/config.js"></script>
@@ -22,8 +26,8 @@
 <script>
 let TAB = 'meal', RPT = { key: '', pages: null }, RUNN = 0;   // RPT: আঁকা রিপোর্টের ছবি জমানো (ট্যাব বদলালে আবার আঁকতে হয় না)
 // সদস্যদের হিসাবের টেবিলের সাজানো: কলামের নামে ট্যাপ করলে ছোট→বড় (▲), আবার ট্যাপ করলে বড়→ছোট (▼)
-const SORT = { meal: null, fuel: null };
-const COLS = { meal: [['mdep', 'জমা'], ['meals', 'মিল'], ['mcost', 'খরচ'], ['mbal', 'ব্যালেন্স']], fuel: [['fshare', 'শেয়ার'], ['fdep', 'জমা'], ['fbal', 'ব্যালেন্স']] };
+const SORT = { meal: null, fuel: null, extra: null };
+const COLS = { meal: [['mdep', 'জমা'], ['meals', 'মিল'], ['mcost', 'খরচ'], ['mbal', 'ব্যালেন্স']], fuel: [['fshare', 'শেয়ার'], ['fdep', 'জমা'], ['fbal', 'ব্যালেন্স']], extra: [['ate', 'বার'], ['cost', 'খরচ'], ['dep', 'জমা'], ['bal', 'ব্যালেন্স']] };
 // n0() report-spec.js থেকে আসে
 
 // ব্যক্তিগত হিসাবের একটি কার্ড (icon, শিরোনাম, বড় মান, ছোট বিবরণ, ঐচ্ছিক পিল)
@@ -95,7 +99,7 @@ function cleaningHtml(D) {
 
 start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function render(D) {
   const c = calcMonth(D, MONTH), m = c.people.find(p => p.uid === me().uid), s = sess();
-  const mx = calcExtra(D, MONTH).byUid[me().uid];
+  const x = calcExtra(D, MONTH), mx = x.byUid[me().uid];
   $('app').innerHTML = `
   ${s.tempPw ? '<div class="msg warn">🔑 আপনি এখনও প্রাথমিক পাসওয়ার্ড ব্যবহার করছেন। <a href="settings.html"><b>সেটিং</b></a> থেকে নতুন পাসওয়ার্ড দিন।</div>' : ''}
   <div class="bar">${monthSelect()}</div>
@@ -112,28 +116,34 @@ start({ nav: 'dash', title: 'ড্যাশবোর্ড', render: function r
     <div class="rpt-scroll" id="rptBox"><div class="msg" style="margin:0;border:0">⏳ ছবি তৈরি হচ্ছে…</div></div>
     <p class="rpt-hint">ছোট পর্দায় ডানে-বামে সরিয়ে দেখুন। ডাউনলোড করতে আরও → রিপোর্ট।</p></div>`;
   bindMonth(() => render(D));
-  drawAcct(c);
+  drawAcct(c, x);
   drawDaily(D, c);
 } });
 
-// সদস্যদের হিসাব (টাকা): মিল/জ্বালানী ট্যাব + কলাম ধরে সাজানো (পুরো পাতা আবার না এঁকে শুধু এই কার্ড হালনাগাদ হয়)
-function drawAcct(c) {
+// সদস্যদের হিসাব (টাকা): মিল/জ্বালানী/বাড়তি রান্না ট্যাব + কলাম ধরে সাজানো (পুরো পাতা আবার না এঁকে শুধু এই কার্ড হালনাগাদ হয়)
+function drawAcct(c, x) {
   const box = $('acct'); if (!box) return;
-  const meal = TAB === 'meal', cols = COLS[TAB], st = SORT[TAB], uid = me().uid;
-  let rows = c.people.filter(p => p.active || p.meals || p.mdep || p.fshare || p.fdep);
+  const meal = TAB === 'meal', extra = TAB === 'extra', cols = COLS[TAB], st = SORT[TAB], uid = me().uid;
+  let rows = extra ? x.people : c.people.filter(p => p.active || p.meals || p.mdep || p.fshare || p.fdep);   // বাড়তি রান্নায় শুধু যাদের হিসাব আছে
   if (st) rows = rows.map((p, i) => [p, i]).sort((a, b) => ((a[0][st.k] - b[0][st.k]) * st.d) || (a[1] - b[1])).map(x => x[0]);
   const th = ([k, l]) => { const on = st && st.k === k; return `<th class="sx${on ? ' on' : ''}" aria-sort="${on ? (st.d > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-s="${k}">${l}<i class="ar">${on ? (st.d > 0 ? '▲' : '▼') : '⇅'}</i></button></th>`; };
   const bc = v => `<td class="${v >= 0 ? 'pos' : 'neg'}">${n0(v)}</td>`;
+  const tab = (k, l) => `<a href="#" data-t="${k}" class="${TAB === k ? 'on' : ''}">${l}</a>`;
+  const cells = p => extra ? `<td>${bn(p.ate)}${p.guests ? `<small class="gs">+${bn(p.guests)} গেস্ট</small>` : ''}</td><td>${n0(p.cost)}</td><td>${n0(p.dep)}</td>${bc(p.bal)}`
+    : meal ? `<td>${n0(p.mdep)}</td><td>${bn(p.meals)}</td><td>${n0(p.mcost)}</td>${bc(p.mbal)}`
+    : `<td>${n0(p.fshare)}</td><td>${n0(p.fdep)}</td>${bc(p.fbal)}<td>${p.active ? (p.rent ? '<span class="chip">Paid</span>' : '<span class="chip no">Due</span>') : '—'}</td>`;
+  const sum = k => rows.reduce((s, p) => s + p[k], 0);
+  const foot = extra && rows.length ? `<tr class="total"><td>মোট</td><td>${bn(sum('ate'))}${sum('guests') ? `<small class="gs">+${bn(sum('guests'))} গেস্ট</small>` : ''}</td><td>${n0(x.total)}</td><td>${n0(x.totalDep)}</td>${bc(Math.round(x.totalDep - x.total))}</tr>` : '';
   box.innerHTML = `<h2>সদস্যদের হিসাব <small class="mut">(টাকা)</small></h2>
-    <div class="tabs"><a href="#" data-t="meal" class="${meal ? 'on' : ''}">মিল</a><a href="#" data-t="fuel" class="${meal ? '' : 'on'}">জ্বালানী</a></div>
-    <div class="tbl"><table class="fit"><thead><tr><th>সদস্য</th>${cols.map(th).join('')}${meal ? '' : '<th>ভাড়া</th>'}</tr></thead><tbody>
-    ${rows.map(p => `<tr${p.uid === uid ? ' class="me"' : ''}><td><a href="profile.html?uid=${encodeURIComponent(p.uid)}" style="color:inherit;text-decoration:none">${esc(p.name)}</a></td>${meal ? `<td>${n0(p.mdep)}</td><td>${bn(p.meals)}</td><td>${n0(p.mcost)}</td>${bc(p.mbal)}` : `<td>${n0(p.fshare)}</td><td>${n0(p.fdep)}</td>${bc(p.fbal)}<td>${p.active ? (p.rent ? '<span class="chip">Paid</span>' : '<span class="chip no">Due</span>') : '—'}</td>`}</tr>`).join('')}
-    </tbody></table></div><p class="rpt-hint">কলামের নামে ট্যাপ করলে ছোট↔বড় সাজানো যাবে ${st ? '· <a href="#" data-s="">সাজানো মুছুন</a>' : ''}</p>`;
-  box.querySelectorAll('[data-t]').forEach(a => a.onclick = e => { e.preventDefault(); TAB = a.dataset.t; drawAcct(c); });
+    <div class="tabs">${tab('meal', 'মিল')}${tab('fuel', 'জ্বালানী')}${tab('extra', 'বাড়তি রান্না')}</div>
+    <div class="tbl"><table class="fit"><thead><tr><th>সদস্য</th>${cols.map(th).join('')}${TAB === 'fuel' ? '<th>ভাড়া</th>' : ''}</tr></thead><tbody>
+    ${rows.map(p => `<tr${p.uid === uid ? ' class="me"' : ''}><td><a href="profile.html?uid=${encodeURIComponent(p.uid)}" style="color:inherit;text-decoration:none">${esc(p.name)}</a></td>${cells(p)}</tr>`).join('') || '<tr><td colspan="5" class="mut">এই মাসে বাড়তি রান্নার কোনো হিসাব নেই</td></tr>'}${foot}
+    </tbody></table></div>${extra ? '<p class="rpt-hint">ব্যালেন্স = জমা − খরচ (− মানে বাকি) · <a href="extra-cook.html">বাড়তি রান্নার বিস্তারিত →</a></p>' : ''}<p class="rpt-hint">কলামের নামে ট্যাপ করলে ছোট↔বড় সাজানো যাবে ${st ? '· <a href="#" data-s="">সাজানো মুছুন</a>' : ''}</p>`;
+  box.querySelectorAll('[data-t]').forEach(a => a.onclick = e => { e.preventDefault(); TAB = a.dataset.t; drawAcct(c, x); });
   box.querySelectorAll('[data-s]').forEach(b => b.onclick = e => {
     e.preventDefault(); const k = b.dataset.s;
     SORT[TAB] = !k ? null : st && st.k === k ? (st.d > 0 ? { k, d: -1 } : null) : { k, d: 1 };   // ছোট→বড়, বড়→ছোট, তারপর ডিফল্ট
-    drawAcct(c);
+    drawAcct(c, x);
   });
 }
 // reports.html-এর 'তারিখ অনুযায়ী মাসিক মিল' রিপোর্টের ছবি (একই কোডে আঁকা, তাই দুই জায়গায় একই দেখায়)
